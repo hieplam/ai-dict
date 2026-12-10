@@ -131,3 +131,57 @@ describe('checkRepo — integration on this repository', () => {
     expect(violations).toEqual([]);
   });
 });
+
+describe('checkFile — the lookup server layers and the SDK isolation', () => {
+  it('allows only src/claude to import the Claude Agent SDK', () => {
+    const src = `import { query } from '@anthropic-ai/claude-agent-sdk';\n`;
+    expect(checkFile('packages/server/src/claude/claude-lookup.ts', src)).toEqual([]);
+    for (const file of [
+      'packages/server/src/http/app.ts',
+      'packages/server/src/core/ports.ts',
+      'packages/server/src/main.ts',
+      'packages/server/scripts/check.ts',
+    ]) {
+      const violations = checkFile(file, src);
+      expect(violations).toHaveLength(1);
+      expect(violations[0].rule).toBe('rule-server-sdk-isolation');
+    }
+  });
+
+  it.each([
+    ['packages/server/src/core/ports.ts', '../http/app.ts'],
+    ['packages/server/src/core/ports.ts', '../claude/claude-lookup.ts'],
+    ['packages/server/src/http/app.ts', '../claude/claude-lookup.ts'],
+    ['packages/server/src/claude/claude-lookup.ts', '../http/app.ts'],
+    ['packages/server/src/http/app.ts', '@ai-dict/extension-chrome'],
+  ])('%s may not import %s', (file, specifier) => {
+    const violations = checkFile(file, `import x from '${specifier}';\n`);
+    expect(violations).toHaveLength(1);
+    expect(violations[0].rule).toBe('rule-server-layers');
+  });
+
+  it('lets main.ts join the layers and lets http and claude import core', () => {
+    expect(
+      checkFile(
+        'packages/server/src/main.ts',
+        `import { createApp } from './http/app.ts';\nimport { x } from './claude/claude-lookup.ts';\n`,
+      ),
+    ).toEqual([]);
+    expect(
+      checkFile(
+        'packages/server/src/http/app.ts',
+        `import { y } from '../core/ports.ts';\nimport { Hono } from 'hono';\n`,
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['packages/app/src/app/router.ts', '@ai-dict/server', 'rule-core-no-shell'],
+    ['packages/extension-chrome/src/sw.ts', '@ai-dict/server', 'rule-shell-isolation'],
+    ['packages/extension-safari/src/sw.ts', '@ai-dict/server/src/main', 'rule-shell-isolation'],
+  ])('%s may not import %s', (file, specifier, rule) => {
+    const violations = checkFile(file, `import x from '${specifier}';\n`);
+    expect(violations).toHaveLength(1);
+    expect(violations[0].rule).toBe(rule);
+  });
+});

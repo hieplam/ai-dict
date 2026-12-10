@@ -112,6 +112,7 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - run: bun run --filter @ai-dict/app test
+      - run: bun run --filter @ai-dict/server test # lookup server: fake query(), no Claude login in CI
 
   test-contract: # wire-schema contract tests (spec §8.9, D1)
     needs: install

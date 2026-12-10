@@ -9,6 +9,9 @@
     "packages/app": {
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
+    "packages/server": {
+      "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
+    },
     "packages/extension-chrome": {
       "entry": [
         "src/sw.ts",
