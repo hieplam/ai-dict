@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkFile, checkRepo, RULE_ID } from './check-core-agnostic.mjs';
+import { fileURLToPath } from 'node:url';
 
 const CORE_FILE = 'packages/app/src/adapters/some-adapter.ts';
 const CHROME_SEND_MESSAGE_SRC = 'chrome.runtime.sendMessage({ type: "ping" });\n';
@@ -74,7 +75,7 @@ describe('checkFile — RULE_ID matches the exclusions.json rule id this scanner
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations on the current tree', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 });

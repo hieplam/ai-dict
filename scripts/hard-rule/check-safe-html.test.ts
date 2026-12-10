@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { ANNOTATION_WINDOW_ABOVE, checkFile, checkRepo } from './check-safe-html.mjs';
+import { fileURLToPath } from 'node:url';
 
 describe('checkFile — every raw-HTML sink must be annotated or reference the sanctioned sanitize path', () => {
   const file = 'packages/app/src/ui/example-view.ts';
@@ -127,7 +128,7 @@ describe('checkFile — every raw-HTML sink must be annotated or reference the s
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations across the real production sink sites', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 
@@ -155,7 +156,7 @@ describe('checkRepo — integration on this repository', () => {
     // `del.innerHTML = ICON_TRASH;` in side-panel-view.ts's tagGroupRow (the per-tag remove
     // button, s4:-annotated, decorative aria-hidden SVG) — raising the true count to 26
     // (side-panel-view.ts is already enumerated below, so no file-list change).
-    const repoRoot = new URL('../..', import.meta.url).pathname;
+    const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
     const SINK_RE = /\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML\(/g;
     const files = [
       'packages/app/src/ui/lookup-card.ts',

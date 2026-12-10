@@ -12,7 +12,9 @@
 // Usage: bun scripts/hard-rule/check-safe-html.mjs
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { repoRelative } from './paths.mjs';
 
 const SINK_PATTERNS = [/\.innerHTML\s*=/, /\.outerHTML\s*=/, /insertAdjacentHTML\(/];
 
@@ -95,7 +97,7 @@ export function checkRepo(repoRoot) {
   const violations = [];
   for (const dir of SCAN_DIRS) {
     for (const absPath of walk(join(repoRoot, dir))) {
-      const file = posix.join(dir, posix.relative(join(repoRoot, dir), absPath));
+      const file = repoRelative(repoRoot, absPath);
       violations.push(...checkFile(file, readFileSync(absPath, 'utf8')));
     }
   }
@@ -103,7 +105,7 @@ export function checkRepo(repoRoot) {
 }
 
 function main() {
-  const repoRoot = new URL('../..', import.meta.url).pathname;
+  const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
   const violations = checkRepo(repoRoot);
   if (violations.length === 0) {
     console.log(

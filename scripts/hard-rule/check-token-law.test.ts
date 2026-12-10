@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkFile, checkRepo, RULE_ID, TOKEN_SOURCE_OF_TRUTH } from './check-token-law.mjs';
+import { fileURLToPath } from 'node:url';
 
 const COMPONENT_FILE = 'packages/app/src/ui/lookup-card.ts';
 
@@ -84,7 +85,7 @@ describe('checkFile — RULE_ID matches the exclusions.json rule id this scanner
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations on the current tree, given the seeded exclusions', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 });

@@ -15,6 +15,7 @@
 import { readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const SCANNER_PATTERN = /^check-.*\.mjs$/;
 
@@ -28,7 +29,12 @@ export function discoverScanners(dir) {
 
 /** Run one scanner with `bun`, capturing its stdout/stderr/exit code. */
 export function runScanner(scannerPath) {
-  const result = spawnSync('bun', [scannerPath], { encoding: 'utf8' });
+  // On Windows `bun` is a .cmd shim when installed through npm, and Node's spawnSync can only
+  // start it through a shell (vitest runs this file under Node). Quote the path for that shell.
+  const result =
+    process.platform === 'win32'
+      ? spawnSync(`bun "${scannerPath}"`, { encoding: 'utf8', shell: true })
+      : spawnSync('bun', [scannerPath], { encoding: 'utf8' });
   return {
     path: scannerPath,
     exitCode: result.status ?? 1,
@@ -64,7 +70,7 @@ function printVerdicts(results) {
 }
 
 function main() {
-  const dir = new URL('.', import.meta.url).pathname;
+  const dir = fileURLToPath(new URL('.', import.meta.url));
   const { passed, results } = runAll(dir);
   printVerdicts(results);
 

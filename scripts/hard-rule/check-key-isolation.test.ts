@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { checkFile, checkRepo, RULE_ID, ALLOWLISTED_FILES } from './check-key-isolation.mjs';
+import { fileURLToPath } from 'node:url';
 
 const NON_ALLOWLISTED_CHROME_FILE = 'packages/extension-chrome/src/adapters/some-adapter.ts';
 const CHROME_STORAGE_SRC = 'const settings = await chrome.storage.local.get("settings");\n';
@@ -82,7 +83,7 @@ describe('checkFile — RULE_ID matches the exclusions.json rule id this scanner
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations on the current tree', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 });

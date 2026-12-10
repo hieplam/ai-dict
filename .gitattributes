@@ -1,0 +1,5 @@
+# Force LF in the working tree on every OS. Without this, Windows git (core.autocrlf=true)
+# checks files out as CRLF, and prettier --check then warns on every file.
+# Binary files must stay untouched.
+* text=auto eol=lf
+*.png binary
