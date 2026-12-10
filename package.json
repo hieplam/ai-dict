@@ -22,7 +22,8 @@
     "build:chrome:e2e": "bun run --filter '@ai-dict/extension-chrome' build:e2e",
     "build:safari": "bun run --filter '@ai-dict/extension-safari' build",
     "e2e:chrome": "bun run --filter '@ai-dict/extension-chrome' e2e",
-    "release:bump": "bun scripts/release-bump.mjs"
+    "release:bump": "bun scripts/release-bump.mjs",
+    "goal:check": "node scripts/goal-check.mjs goals/2026-12-10-lookup-server.json"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

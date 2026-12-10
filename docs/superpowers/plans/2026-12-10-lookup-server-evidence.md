@@ -218,3 +218,34 @@ Decisions:
 - `activeProviderFor` (domain) is the `getProvider` rule of both service workers. `hasKeyFor` uses it too, so a server-only setup counts as configured.
 - The error report masks every web address and bearer value in its message fields.
 - C3 step skipped: the `c3` CLI is not installed here (follow-up #225).
+
+## S6
+
+Task: #222, goal manifest and goal check. Goal rows 1 to 5. Ratchet: none (new behaviour).
+
+Red (before building), `bun run goal:check`:
+
+```text
+error: Script not found "goal:check"
+```
+
+Green, `bun run goal:check` (the lookup server and the tunnel ran; Playwright Chromium installed with `bunx playwright install chromium`):
+
+```text
+PASS 1
+PASS 2
+PASS 3
+PASS 4
+PASS 5
+Goal rows pass: 5 of 5
+```
+
+Exit code 0. The first run printed `Goal rows pass: 1 of 5`: bun prefixes each line of `bun run --filter` with the package name, so the anchors of rows 1 and 4 now allow the prefix `@ai-dict/server check: `. Rows 3 and 5 failed on the first run because the Playwright browser of this machine was missing.
+
+Stub check: `scripts/goal-check.test.ts` gives the tool a manifest whose command prints nothing and expects `Goal rows pass: 0 of 1` and exit code 1. A tool that always reports a pass fails that test. A check with no `expect` pattern also fails, and the tool exits with 2 without a manifest argument.
+
+Decisions:
+
+- The manifest `opened` record is 0 of 5: before this task no tool proved any row (the Red above).
+- The tool prints `Goal rows pass: N of M` (plan) and the `loop-goals:` line (epic loop).
+- The manifest holds no hostname and no token. Row 4 uses `--url-from LOOKUP_PUBLIC_URL`.
