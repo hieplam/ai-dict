@@ -1525,3 +1525,86 @@ describe('<settings-form> quiet sites (A13)', () => {
     expect(event.detail).toEqual({ domain: 'other.com' });
   });
 });
+
+describe('<settings-form> hidden lookup server fields (S4)', () => {
+  const root = (el: SettingsForm) => el.shadowRoot!;
+  const submit = (el: SettingsForm): SettingsFormValue | undefined => {
+    let captured: SettingsFormValue | undefined;
+    el.addEventListener('save', (e) => {
+      captured = (e as CustomEvent<SettingsFormValue>).detail;
+    });
+    root(el)
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    return captured;
+  };
+
+  it('has no server field and no server text before the Konami code, and keeps 3 providers', () => {
+    const el = mountForm();
+    el.value = {
+      ...baseValue(''),
+      customServerUrl: 'https://dict.example.com',
+      customServerToken: 't',
+    };
+    expect(root(el).querySelector('#server-url')).toBeNull();
+    expect(root(el).querySelector('#server-token')).toBeNull();
+    expect(root(el).textContent).not.toContain('Server URL');
+    expect(root(el).textContent).not.toContain('Custom server');
+    expect(root(el).querySelectorAll('#provider option')).toHaveLength(3);
+  });
+
+  it('echoes the saved values on save while the fields are hidden', () => {
+    const el = mountForm();
+    el.value = {
+      ...baseValue(''),
+      customServerUrl: 'https://dict.example.com',
+      customServerToken: 't',
+    };
+    const v = submit(el)!;
+    expect(v.customServerUrl).toBe('https://dict.example.com');
+    expect(v.customServerToken).toBe('t');
+  });
+
+  it('shows both fields after the code, fills them, and saves the normalized URL', () => {
+    const el = mountForm();
+    el.value = {
+      ...baseValue(''),
+      customServerUrl: 'https://dict.example.com',
+      customServerToken: 't',
+    };
+    for (const code of KONAMI) press(code);
+    const url = root(el).querySelector<HTMLInputElement>('#server-url')!;
+    const token = root(el).querySelector<HTMLInputElement>('#server-token')!;
+    expect(url.value).toBe('https://dict.example.com');
+    expect(token.type).toBe('password');
+    url.value = 'http://127.0.0.1:9000/';
+    token.value = ' tok ';
+    const v = submit(el)!;
+    expect(v.customServerUrl).toBe('http://127.0.0.1:9000');
+    expect(v.customServerToken).toBe('tok');
+  });
+
+  it('refuses a plain http URL for a public host and does not emit save', () => {
+    const el = mountForm();
+    el.value = baseValue('');
+    for (const code of KONAMI) press(code);
+    root(el).querySelector<HTMLInputElement>('#server-url')!.value = 'http://dict.example.com';
+    root(el).querySelector<HTMLInputElement>('#server-token')!.value = 't';
+    expect(submit(el)).toBeUndefined();
+    expect(root(el).querySelector('#status')!.textContent).toContain('Server URL must start with');
+  });
+
+  it('keeps the setup-check rows for the three key providers when the custom server is set', () => {
+    const el = mountForm();
+    el.value = {
+      ...baseValue(''),
+      apiKey: 'AIza-x',
+      customServerUrl: 'https://dict.example.com',
+      customServerToken: 't',
+    };
+    expect(root(el).querySelectorAll('.health-row[id^="key-status-"]')).toHaveLength(3);
+    expect(root(el).querySelector('#key-status-gemini-badge')!.textContent).toBe('Configured');
+    expect(root(el).querySelector('#key-status-openai-badge')!.textContent).toBe('Missing');
+    expect(root(el).querySelector('#key-status-custom')).toBeNull();
+  });
+});

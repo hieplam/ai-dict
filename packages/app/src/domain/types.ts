@@ -184,6 +184,20 @@ export function configuredProvidersFor(
   return out;
 }
 
+/**
+ * The provider that answers first. The stored `provider` is never `custom`: the custom server
+ * answers first only when both the server URL and the access token are saved (spec 4.2).
+ * Settings stored before the provider field existed read as Gemini.
+ */
+export function activeProviderFor(s: {
+  provider?: Provider;
+  customServerUrl?: string;
+  customServerToken?: string;
+}): Provider {
+  if (s.customServerUrl && s.customServerToken) return 'custom';
+  return s.provider ?? 'gemini';
+}
+
 export type LookupErrorCode =
   | 'NO_KEY'
   | 'INVALID_KEY'
@@ -288,7 +302,7 @@ export function hasKeyFor(s: {
   customServerUrl?: string;
   customServerToken?: string;
 }): boolean {
-  const p = s.provider ?? 'gemini';
+  const p = activeProviderFor(s);
   if (p === 'openai') return Boolean(s.openaiApiKey);
   if (p === 'anthropic') return Boolean(s.anthropicApiKey);
   if (p === 'custom') return Boolean(s.customServerUrl && s.customServerToken);

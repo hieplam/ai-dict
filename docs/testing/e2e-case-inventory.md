@@ -260,6 +260,15 @@ Rules of the file:
 | Side panel header Settings gear opens the options page          | [covered] `settings-nav.spec.ts`          |
 | Narrow-viewport card layout                                     | [gap:P3]                                  |
 
+## S. Hidden custom lookup server (Developer mode)
+
+| Case                                                                                  | Status                            |
+| ------------------------------------------------------------------------------------- | --------------------------------- |
+| No server field and no server text before the Konami code; the select keeps 3 options | [covered] `custom-server.spec.ts` |
+| After the code, saved URL and token, select then Define shows the server's card text  | [covered] `custom-server.spec.ts` |
+| A wrong access token shows the invalid-key state and never reaches the lookup         | [covered] `custom-server.spec.ts` |
+| Token and URL stay in the service worker and options page (reply, backup)             | [covered] `custom-server.spec.ts` |
+
 ## R. Browser restart & MV3 service-worker persistence
 
 | Case                                                                                                                                     | Status                                  |

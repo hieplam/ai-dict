@@ -79,7 +79,8 @@ play**, where ordinary dictionaries throw the sentence away and dump every meani
 ## 3. Standing constraints (every idea inherits these)
 
 1. **100% local.** No backend, no accounts. File export/import allowed; nothing else leaves
-   the browser except the AI API call itself.
+   the browser except the AI API call itself. Exception (ADR 0002): Developer mode can send a
+   lookup to a server URL that the user entered.
 2. **API-key isolation** (`rule-api-key-isolation`, S1). The key never appears in exports,
    logs, history, or any UI beyond the settings key field.
 3. **Sanitize model output** (`rule-sanitize-model-output`, S4). Everything the LLM returns is

@@ -111,6 +111,8 @@ function toFormValue(s: Settings): SettingsFormValue {
     highlightSavedWords: s.highlightSavedWords,
     theme: s.theme,
     glossMode: s.glossMode === true,
+    customServerUrl: s.customServerUrl ?? '',
+    customServerToken: s.customServerToken ?? '',
   };
 }
 

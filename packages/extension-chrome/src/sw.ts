@@ -2,6 +2,7 @@ import {
   mapError,
   DEFAULT_OUTPUT_FORMAT,
   configuredProvidersFor,
+  activeProviderFor,
   shouldOpenOnboardingOnInstall,
   type Settings,
   GeminiLookupClient,
@@ -119,7 +120,7 @@ const router = buildRouter({
       }),
     },
     // Settings stored before the provider field existed have no `provider` → Gemini.
-    getProvider: async () => (await readFullSettings()).provider ?? 'gemini',
+    getProvider: async () => activeProviderFor(await readFullSettings()),
     getConfiguredProviders: async () =>
       configuredProvidersFor(await readFullSettings(), { envGeminiKey: Boolean(ENV_API_KEY) }),
   }),

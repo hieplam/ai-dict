@@ -2,6 +2,7 @@ import { adoptStyles } from './styles/adopt';
 import { BASE_VARS, THEME_CSS, BRAND_MARK_SVG, ICON_SHIELD } from './styles/tokens';
 import { DEFAULT_OUTPUT_FORMAT, PROMPT_ENVELOPE } from '../domain/default-template';
 import { buildPrompt } from '../domain/prompt-template';
+import { normalizeCustomServerUrl } from '../domain/custom-server-url';
 import { KEY_PROVIDERS, configuredProvidersFor, type Provider, type Theme } from '../domain/types';
 import { normalize, hintFor } from '../domain/key-hygiene';
 import { deriveKeyStatusRows, type ShortcutStatusRow } from '../domain/setup-health-policy';
@@ -49,6 +50,10 @@ export interface SettingsFormValue {
   theme: Theme;
   // A5: opt-in compact-gloss render mode; absent/false until the reader checks the box.
   glossMode?: boolean;
+  /** The custom server URL and access token. Hidden: only the Developer panel (Konami code) shows
+   * the fields. Optional so existing fixtures stay valid; collect() always supplies both. */
+  customServerUrl?: string;
+  customServerToken?: string;
   // NOTE: `hasKey` and `configuredProviders` are intentionally absent — they are
   // derived fields computed on save/read and never emitted by the form's 'save' event.
 }
@@ -75,6 +80,19 @@ export const ENV_KEY_NOTICE =
   'Gemini API key is loaded from the GEMINI_API_KEY build env. This field is ignored.';
 // Resting copy under the locked field; focus/click swaps it for ENV_KEY_NOTICE.
 const ENV_KEY_HINT = 'Locked — supplied by this build. Click to learn more.';
+const SERVER_URL_ERROR =
+  'Server URL must start with https://, or with http://localhost or http://127.0.0.1.';
+// The two lookup server fields. Built only after the Konami code, so before it the page holds
+// no control and no text that names the feature. Same row pattern as the API key field.
+const SERVER_FIELDS = `
+      <label for="server-url">Server URL</label>
+      <input id="server-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="server-help" />
+      <label for="server-token">Access token</label>
+      <div class="keyrow">
+        <input id="server-token" type="password" autocomplete="off" aria-describedby="server-help" />
+        <button type="button" id="server-token-reveal" aria-label="Show token">Show</button>
+      </div>
+      <p id="server-help">Stored locally on this device only. Both values are needed.</p>`;
 const DEFAULT_KEY_HELP = 'Stored locally on this device only.';
 const ENV_KEY_PLACEHOLDER = 'Loaded from GEMINI_API_KEY build env';
 
@@ -118,7 +136,7 @@ textarea{resize:vertical;font-family:var(--adp-font-mono);font-size:var(--adp-te
 .keyrow{display:flex;gap:8px;align-items:stretch}
 .keyrow input{flex:1}
 input.locked{background:var(--ad-surface-sunken);color:var(--ad-ink-faint);cursor:help}
-#key-help,#tpl-help{margin:7px 0 0;font-size:var(--adp-text-xs);color:var(--ad-ink-faint)}
+#key-help,#tpl-help,#server-help{margin:7px 0 0;font-size:var(--adp-text-xs);color:var(--ad-ink-faint)}
 #key-hint{margin:7px 0 0;padding:8px 12px;border-radius:6px;border-left:3px solid var(--ad-accent);background:var(--ad-accent-soft);color:var(--ad-ink);font-size:var(--adp-text-xs);font-weight:var(--adp-weight-semi)}
 #tpl-help{margin:0 0 8px}
 .env-notice{display:flex;gap:9px;margin:12px 0 0;padding:10px 13px;background:var(--ad-accent-soft);border-left:3px solid var(--ad-accent);border-radius:6px;font-size:var(--adp-text-sm);line-height:1.5;color:var(--ad-ink)}
@@ -261,6 +279,7 @@ const MARKUP = `<header><span class="brand">${BRAND_MARK_SVG}<span>AI Dictionary
       <h2 class="sec-h" id="sec-dev">Developer mode</h2>
       <p id="devmode"></p>
       <pre id="devprompt"></pre>
+      <div id="devserver"></div>
     </section>
     <section class="sec" aria-labelledby="sec-look">
       <h2 class="sec-h" id="sec-look">Appearance</h2>
@@ -370,6 +389,10 @@ export class SettingsForm extends HTMLElement {
   // panel is revealed. Both are session-only — never persisted (a reload re-locks the panel).
   private _konamiProgress = 0;
   private _devUnlocked = false;
+  // The two lookup server values. The fields exist in the DOM only after the code, so these
+  // hold the saved values until then, and collect() echoes them back unchanged.
+  private _serverUrl = '';
+  private _serverToken = '';
   // Bound once so add/removeEventListener reference the SAME function across connect/disconnect.
   private readonly _onKonamiKey = (e: KeyboardEvent): void => this.handleKonamiKey(e);
   // A16: the save bar shows an "Unsaved changes" cue while the form holds unsaved edits.
@@ -429,6 +452,11 @@ export class SettingsForm extends HTMLElement {
     });
     this.q<HTMLFormElement>('form').addEventListener('submit', (e) => {
       e.preventDefault();
+      const server = this.readServerFields();
+      if (server.url !== '' && normalizeCustomServerUrl(server.url) === undefined) {
+        this.setStatus(SERVER_URL_ERROR, 'error');
+        return;
+      }
       this.dispatchEvent(
         new CustomEvent<SettingsFormValue>('save', {
           detail: this.collect(),
@@ -573,8 +601,33 @@ export class SettingsForm extends HTMLElement {
     const panel = this.q<HTMLElement>('#devpanel');
     panel.hidden = false;
     panel.classList.add('unlocked');
+    this.renderServerFields();
     this.renderDevPanel();
     this.setStatus('Developer mode unlocked');
+  }
+
+  /** Build the two lookup server fields (static template, no user content) and fill them. */
+  private renderServerFields(): void {
+    const host = this.q<HTMLElement>('#devserver');
+    host.innerHTML = SERVER_FIELDS; // s4: static-template — own fixed template (SERVER_FIELDS const), no model content
+    this.q<HTMLInputElement>('#server-url').value = this._serverUrl;
+    this.q<HTMLInputElement>('#server-token').value = this._serverToken;
+    this.q<HTMLButtonElement>('#server-token-reveal').addEventListener('click', () => {
+      const token = this.q<HTMLInputElement>('#server-token');
+      token.type = token.type === 'password' ? 'text' : 'password';
+      this.q<HTMLButtonElement>('#server-token-reveal').setAttribute(
+        'aria-label',
+        token.type === 'text' ? 'Hide token' : 'Show token',
+      );
+    });
+  }
+
+  /** Read the two values: the live fields once shown, else the saved values. */
+  private readServerFields(): { url: string; token: string } {
+    if (!this._devUnlocked) return { url: this._serverUrl, token: this._serverToken };
+    this._serverUrl = this.q<HTMLInputElement>('#server-url').value.trim();
+    this._serverToken = this.q<HTMLInputElement>('#server-token').value.trim();
+    return { url: this._serverUrl, token: this._serverToken };
   }
 
   /**
@@ -945,6 +998,7 @@ export class SettingsForm extends HTMLElement {
     // Stash the visible field first; a locked field never overwrites, so the
     // stored (env-superseded) Gemini key is echoed back unchanged.
     this.commitKeyField();
+    const server = this.readServerFields();
     return {
       provider: this._provider,
       apiKey: this._keys.gemini,
@@ -960,6 +1014,8 @@ export class SettingsForm extends HTMLElement {
       highlightSavedWords: this.q<HTMLInputElement>('#highlight-saved').checked,
       theme: this.getThemePref(),
       glossMode: this.q<HTMLInputElement>('#gloss-mode').checked,
+      customServerUrl: normalizeCustomServerUrl(server.url) ?? '',
+      customServerToken: server.token,
     };
   }
 
@@ -987,6 +1043,9 @@ export class SettingsForm extends HTMLElement {
       ? v.promptEnvelope
       : PROMPT_ENVELOPE;
     this._envelopeEdited = hasOverride;
+    this._serverUrl = v.customServerUrl ?? '';
+    this._serverToken = v.customServerToken ?? '';
+    if (this._devUnlocked) this.renderServerFields();
     this.q<HTMLInputElement>('#cache').checked = v.cacheEnabled;
     this.q<HTMLInputElement>('#history').checked = v.saveHistory;
     this.q<HTMLInputElement>('#dblclick-lookup').checked = v.doubleClickLookup ?? false;

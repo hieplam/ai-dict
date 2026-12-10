@@ -5,6 +5,7 @@ import {
   PROVIDERS,
   KEY_PROVIDERS,
   configuredProvidersFor,
+  activeProviderFor,
 } from '../src';
 import type { Settings, PublicSettings, Theme } from '../src';
 
@@ -149,5 +150,28 @@ describe('custom provider (S3)', () => {
     ).toBe(true);
     expect(hasKeyFor({ provider: 'custom', customServerUrl: 'https://d.example.com' })).toBe(false);
     expect(hasKeyFor({ provider: 'custom', apiKey: 'AIza' })).toBe(false);
+  });
+});
+
+describe('activeProviderFor (S4)', () => {
+  it('answers custom only when both the server URL and the access token are set', () => {
+    expect(
+      activeProviderFor({
+        provider: 'openai',
+        customServerUrl: 'https://dict.example.com',
+        customServerToken: 't',
+      }),
+    ).toBe('custom');
+    expect(
+      activeProviderFor({ provider: 'openai', customServerUrl: 'https://dict.example.com' }),
+    ).toBe('openai');
+    expect(activeProviderFor({ provider: 'openai', customServerToken: 't' })).toBe('openai');
+    expect(
+      activeProviderFor({ provider: 'anthropic', customServerUrl: '', customServerToken: '' }),
+    ).toBe('anthropic');
+  });
+
+  it('reads settings stored before the provider field existed as gemini', () => {
+    expect(activeProviderFor({})).toBe('gemini');
   });
 });
