@@ -140,3 +140,26 @@ describe('decide', () => {
     expect(decide({ unsentCount: 5, thresholdIndex: 1, consent: 'unset' })).toBe('prompt');
   });
 });
+
+describe('toErrorRecord — custom server address (S4)', () => {
+  it('holds no server URL and no bearer value in the message or the vendor message', () => {
+    const r = toErrorRecord(
+      {
+        source: 'lookup',
+        error: {
+          code: 'NETWORK',
+          message:
+            'fetch https://dict.example.com/lookup failed, Authorization: Bearer SECRET-TOKEN-1',
+          vendorMessage: 'refused http://127.0.0.1:8787/lookup',
+          retryable: true,
+        },
+        url: 'https://www.nytimes.com/2024/article',
+      },
+      meta,
+    );
+    const text = JSON.stringify(r);
+    expect(text).not.toContain('dict.example.com');
+    expect(text).not.toContain('127.0.0.1');
+    expect(text).not.toContain('SECRET-TOKEN-1');
+  });
+});

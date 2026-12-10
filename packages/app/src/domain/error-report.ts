@@ -55,9 +55,19 @@ function hostnameOf(url: string | undefined): string | undefined {
   }
 }
 
+/** Mask every web address (a custom server URL can ride inside a network error text) and bearer value. */
+function scrubAddresses(text: string): string {
+  return text
+    .replace(/https?:\/\/[^\s"'<>)]+/gi, '[url]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
+}
+
 /** Shape a redacted, signature-only record from an error at the message boundary. */
 export function toErrorRecord(input: CaptureInput, meta: CaptureMeta): ErrorRecord {
-  const message = scrubSecrets(redactPII(input.error.message)).slice(0, MESSAGE_MAX);
+  const message = scrubAddresses(scrubSecrets(redactPII(input.error.message))).slice(
+    0,
+    MESSAGE_MAX,
+  );
   const rec: ErrorRecord = {
     ts: meta.now,
     source: input.source,
@@ -74,7 +84,10 @@ export function toErrorRecord(input: CaptureInput, meta: CaptureMeta): ErrorReco
   // Re-scrub the vendor message at the record boundary (defence in depth: it was already
   // secret-scrubbed at the mapper; here we also redact PII and re-cap, like `message`).
   if (input.error.vendorMessage)
-    rec.vendorMessage = scrubSecrets(redactPII(input.error.vendorMessage)).slice(0, MESSAGE_MAX);
+    rec.vendorMessage = scrubAddresses(scrubSecrets(redactPII(input.error.vendorMessage))).slice(
+      0,
+      MESSAGE_MAX,
+    );
   const domain = hostnameOf(input.url);
   if (domain) rec.domain = domain;
   return rec;

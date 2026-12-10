@@ -15,6 +15,6 @@
   "action": { "default_title": "AI Dictionary" },
   "options_page": "options.html",
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; object-src 'none'; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com; img-src 'self' data:; style-src 'self'; base-uri 'none'; frame-ancestors 'none';"
+    "extension_pages": "default-src 'none'; script-src 'self'; object-src 'none'; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self'; base-uri 'none'; frame-ancestors 'none';"
   }
 }

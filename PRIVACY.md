@@ -11,6 +11,9 @@ select on a web page. It is designed to collect as little as possible.
   selected and a short snippet of the surrounding sentence are sent **directly from your
   browser** to the AI provider **you choose** (Google Gemini or OpenAI), authenticated with
   **your own** API key, to generate the definition. Nothing else on the page is sent.
+- **Developer mode.** If you turn on the hidden Developer mode and enter a server URL and an
+  access token, a lookup goes to that server URL instead of to an AI provider. The server is
+  your own choice. The URL and the token stay in this browser only.
 - **Your API key and settings.** Your API key, target language, prompt template, and
   preferences are stored **locally** in your browser (`chrome.storage.local`). The key stays on
   your device and is used only by the extension's background service worker to call the
