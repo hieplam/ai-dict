@@ -118,36 +118,46 @@ frame reading with `gemini-streaming.ts` when that needs no behaviour change of 
   fails the token test.
 - **Ratchet:** none (new behaviour).
 
-## S4 - "Custom server" in the options page, the manifests and the documents
+## S4 - Hidden custom server fields in the Developer panel, the manifests and the documents
 
-Files: `packages/app/src/ui/settings-form.ts` and its tests, both `options.ts`, both
-`manifest.json` (`connect-src`), `packages/extension-chrome/e2e/custom-server.spec.ts` (new),
-`e2e/custom-server-fixture.ts` (new: starts `createApp` of `@ai-dict/server` on a free port with
-a fixed access token and a fake lookup stream that streams a fixed card text in 3 deltas),
-`docs/testing/e2e-case-inventory.md`, `PRIVACY.md`, `README.md`, `docs/ROADMAP.md` §3 rule 1,
-`design-system` docs when the form gains a pattern, C3 through the CLI.
+Files: `packages/app/src/ui/settings-form.ts` and its tests, both `options.ts`, both `sw.ts`
+(`getProvider`), `packages/app/src/app/backup.ts` and `app/error-reporter.ts` with their tests
+(server URL), both `manifest.json` (`connect-src`),
+`packages/extension-chrome/e2e/custom-server.spec.ts` (new), `e2e/custom-server-fixture.ts` (new:
+starts `createApp` of `@ai-dict/server` on a free port with a fixed access token and a fake lookup
+stream that streams a fixed card text in 3 deltas), `docs/testing/e2e-case-inventory.md`,
+`PRIVACY.md`, `docs/ROADMAP.md` §3 rule 1, `design-system` docs when the form gains a pattern, C3
+through the CLI. Not `README.md` and not the landing page: the feature is hidden (spec 4.2, 4.3).
 
-Steps: failing e2e first. The spec opens the options page, selects "Custom server", enters the
-fixture URL and the access token, saves, selects a word on a fixture page, clicks Define and
-expects the card to show the fixture text. A second case enters a wrong token and expects the
-invalid-key error state. A third case reads `chrome.storage.local` from the service worker and the
-settings reply from a content-script context: the first holds the token, the second holds
-`configuredProviders` with `custom` and no token. Then build the form fields (URL rule of spec
-4.1, password field, labels, accessibility as the other key fields), the manifests and the
-documents.
+Steps: failing e2e first, 4 cases. Case 1 (hidden): the options page, before the Konami code,
+has no "Server URL" field, no "Access token" field and no text "Custom server"; the provider
+select has exactly the 3 options of today. Case 2 (lookup): the spec enters the Konami code (as
+`e2e/advanced-prompt.spec.ts` does), fills the two fields of the Developer panel with the fixture
+URL and the access token, saves, selects a word on a fixture page, clicks Define and expects the
+card to show the fixture text. Case 3 (wrong token): expects the invalid-key error state. Case 4
+(isolation): `chrome.storage.local` read from the service worker holds the token and the URL; the
+settings reply in a content-script context holds `configuredProviders` with `custom` and neither
+value; a backup file made in the options page holds neither value. Unit tests first too:
+`getProvider` returns `custom` only when both values are set; a backup and an error report hold
+no server URL. Then build the two fields (URL rule of spec 4.1, password field, labels,
+accessibility as the other key fields), the `getProvider` rule, the manifests and the documents.
+Add a test that the built `dist` of the extension holds no host of the fixture or of
+`packages/server/.env`: the only URLs in `dist` are the ones of `master` today.
 
 ### Verify
 
-- **Goal:** row 3 — the owner selects "Custom server", enters the server URL and the access token,
-  and then select → Define shows the card with the server's answer. Also the e2e half of row 5.
-- **Red:** `cd packages/extension-chrome && bunx playwright test custom-server` fails: the provider
-  select has no option "Custom server".
-- **Green:** `bun run build:chrome:e2e`, then the same Playwright command prints `3 passed`; the
+- **Goal:** row 3 — no custom server control before the Konami code; after it, the owner saves the
+  server URL and the access token, and select → Define shows the card with the server's answer.
+  Also the e2e half of row 5.
+- **Red:** `cd packages/extension-chrome && bunx playwright test custom-server` fails: after the
+  Konami code the Developer panel has no field "Server URL".
+- **Green:** `bun run build:chrome:e2e`, then the same Playwright command prints `4 passed`; the
   full `bun run e2e:chrome` passes; the coverage, lint (with the token-law and key-isolation
   scanners), typecheck, format and knip gates exit 0.
 - **Stub check:** a fixture server is the only source of the asserted card text, so a form that
   saves nothing, a service worker that does not call the server, or a `connect-src` list without
-  the local address each fail case 1. A server reply path that ignores the token fails case 2.
+  the local address each fail case 2. A form that always shows the fields fails case 1. A server
+  reply path that ignores the token fails case 3. A backup that copies every field fails case 4.
 - **Ratchet:** none (new behaviour).
 
 ## S5 - Tunnel script and the check through the public hostname

@@ -23,10 +23,10 @@ owner-only bot that answers through `query()` of the Claude Agent SDK on the own
 2. **Every request needs an access token** (a secret that the owner creates). The lookup server
    refuses a request without it, so a person who finds the tunnel hostname gets no lookup on the
    owner's credentials. The owner does not give the access token to another person.
-3. **The extension gets a custom provider, in the store build too.** The options page offers the
-   provider "Custom server" with two fields: the server URL and the access token. The extension
-   ships no server URL. A store user who does not run a server of their own sees one more option
-   and nothing else changes for them.
+3. **The extension gets a custom provider, in the store build too, hidden in Developer mode.** The
+   Developer panel of the options page, which only the Konami code reveals, gets two fields: the
+   server URL and the access token. The extension ships no server name or address, and the
+   options page shows nothing of the feature before the code. For a store user nothing changes.
 4. **The public route is a Cloudflare tunnel** that `cloudflared` opens from the owner's machine
    with a tunnel token. The tunnel token, the hostname and the access token stay out of the
    repository (the repository is public).
@@ -44,7 +44,8 @@ The resume conditions of ADR 0001 (a pay-as-you-go key, or a policy change) are 
   with the custom provider, the lookup goes to the server URL that the user entered, and to no
   server of the maintainer by default.
 - The manifest's `connect-src` list must allow a URL that the user enters at run time. It gains
-  `https:` and the two local addresses `http://localhost:*` and `http://127.0.0.1:*`. This is
+  `https:` and the two local addresses `http://localhost:*` and `http://127.0.0.1:*`. A build-time
+  hostname was rejected, because it puts the server address into the published package. This is
   wider than the three provider hosts of today. `script-src 'self'` is unchanged, so the wider
   list lets extension pages connect to more hosts but run no remote code.
 - The access token is a secret of the same class as an API key: `rule-api-key-isolation` (S1)
