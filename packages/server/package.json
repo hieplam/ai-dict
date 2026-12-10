@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start": "bun src/main.ts",
-    "check": "bun scripts/check.ts"
+    "check": "bun scripts/check.ts",
+    "tunnel": "bun scripts/tunnel.ts"
   },
   "dependencies": {
     "@ai-dict/app": "workspace:*",

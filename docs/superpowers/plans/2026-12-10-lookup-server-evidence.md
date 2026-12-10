@@ -108,3 +108,46 @@ Decisions:
 - The scheme `Bearer` is matched in any letter case (RFC 9110). Both sides are hashed with SHA-256 before `timingSafeEqual`, so the lengths are equal.
 - The limit is the setting `MAX_CONCURRENT_LOOKUPS` (default 2, minimum 1). The slot is taken after the 400 and 413 checks and released one time when the stream ends, fails, or the client closes it.
 - The tests of `config.test.ts` (default values) and `live-check.test.ts` (the line list) got the new field and the new line, because the behaviour they describe changed. No case was removed or loosened.
+
+## S5
+
+Task: #221, tunnel script and the check through the public hostname. Goal row 4. Ratchet: none (new behaviour).
+Status: the stand-in part ran. The live part did not run: `packages/server/.env` holds `LOOKUP_ACCESS_TOKEN` only. It lacks `CLOUDFLARE_TUNNEL_TOKEN` and `LOOKUP_PUBLIC_URL`, which only the owner has.
+
+Red (master, before the build):
+
+```text
+$ bun run server:tunnel
+error: Script not found "server:tunnel"
+EXIT=1
+```
+
+Green, stand-in part:
+
+```text
+$ bun run --filter @ai-dict/server test tunnel
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+Exited with code 0
+```
+
+Whole server suite: 8 files, 87 tests passed. `bun run lint`, `bun run format:check` and the server typecheck pass.
+
+Stub check (a `runTunnel` that prints `TUNNEL UP` and starts nothing): 7 of 10 tests fail, including the one that needs the recorded start of both processes.
+
+Missing-value paths, run for real:
+
+```text
+$ bun run server:tunnel
+TUNNEL FAIL give CLOUDFLARE_TUNNEL_TOKEN   (exit 1)
+$ bun run server:check --url-from LOOKUP_PUBLIC_URL
+LOOKUP FAIL setup: LOOKUP_PUBLIC_URL is not set   (exit 1)
+```
+
+Live Green (not run): with `bun run server:tunnel` printing `TUNNEL UP`, `bun run server:check --url-from LOOKUP_PUBLIC_URL` must print 4 `LOOKUP PASS` lines and exit 0.
+
+Decisions:
+
+- The runner is in `scripts/tunnel-lib.ts` (testable, with injected commands) and `scripts/tunnel.ts` (the CLI). The stand-ins are Node scripts in `test/stand-in/`, because Node cannot start a `.cmd` file without a shell on Windows.
+- `TUNNEL UP` needs both signals: `server.listening` from the server and `Registered tunnel connection` from cloudflared.
+- The script never prints output of a child process, because cloudflared output can hold the hostname.

@@ -14,6 +14,7 @@
     "lint": "bun scripts/hard-rule/run-all.mjs && eslint .",
     "server:start": "bun run --filter @ai-dict/server start",
     "server:check": "bun run --filter @ai-dict/server check",
+    "server:tunnel": "bun run --filter @ai-dict/server tunnel",
     "check:deps": "bun scripts/hard-rule/check-dep-direction.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

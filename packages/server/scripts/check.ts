@@ -1,12 +1,13 @@
-// The live check: bun run server:check [--url <base URL>]. Spec 6.
+// The live check: bun run server:check [--url <base URL> | --url-from <VARIABLE NAME>]. Spec 6.
 import { runLiveCheck } from '../src/check/live-check.ts';
+import { resolveBaseUrl } from './base-url.ts';
 
-const urlFlag = process.argv.indexOf('--url');
-const baseUrl = (
-  (urlFlag >= 0 ? process.argv[urlFlag + 1] : undefined) ??
-  process.env['LOOKUP_SERVER_URL'] ??
-  `http://127.0.0.1:${process.env['PORT'] ?? '8787'}`
-).replace(/\/+$/, '');
+const resolved = resolveBaseUrl(process.argv, process.env);
+if ('error' in resolved) {
+  console.log(`LOOKUP FAIL setup: ${resolved.error}`);
+  process.exit(1);
+}
+const baseUrl = resolved.url;
 const accessToken = process.env['LOOKUP_ACCESS_TOKEN'] ?? '';
 
 if (accessToken === '') {
