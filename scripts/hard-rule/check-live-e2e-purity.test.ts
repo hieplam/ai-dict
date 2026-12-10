@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { checkFile, checkRepo } from './check-live-e2e-purity.mjs';
+import { fileURLToPath } from 'node:url';
 
 const LIVE = 'packages/extension-chrome/e2e/x.live.spec.ts';
 
@@ -50,7 +51,7 @@ describe('check-live-e2e-purity', () => {
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations on the current clean tree', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 
@@ -59,7 +60,7 @@ describe('checkRepo — integration on this repository', () => {
     // real content, not just trivially passing because it saw nothing there at all: run
     // checkFile directly on the real file content, then again with a forbidden mock call
     // injected, and confirm the mutated version DOES trigger a violation.
-    const repoRoot = new URL('../..', import.meta.url).pathname;
+    const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
     const liveFile = 'packages/extension-chrome/e2e/lookup-primary-flow.live.spec.ts';
     const realSrc = readFileSync(join(repoRoot, liveFile), 'utf8');
 

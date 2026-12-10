@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { extractImports, checkFile, checkRepo } from './check-dep-direction.mjs';
+import { fileURLToPath } from 'node:url';
 
 describe('extractImports', () => {
   it('extracts static, type-only, side-effect, export-from, and dynamic imports', () => {
@@ -126,7 +127,7 @@ describe('checkFile — shells never import each other', () => {
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations on the current clean tree', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 });

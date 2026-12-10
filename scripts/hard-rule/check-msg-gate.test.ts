@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { checkFile, checkRepo, WINDOW_LINES } from './check-msg-gate.mjs';
+import { fileURLToPath } from 'node:url';
 
 describe('checkFile — classifyInbound must gate every onMessage.addListener( site', () => {
   const file = 'packages/extension-chrome/src/sw.ts';
@@ -116,7 +117,7 @@ describe('checkFile — the safari cast idiom (as (fn: T) => void)( must still b
 
 describe('checkRepo — integration on this repository', () => {
   it('finds zero violations on the current clean tree', () => {
-    const violations = checkRepo(new URL('../..', import.meta.url).pathname);
+    const violations = checkRepo(fileURLToPath(new URL('../..', import.meta.url)));
     expect(violations).toEqual([]);
   });
 
@@ -125,7 +126,7 @@ describe('checkRepo — integration on this repository', () => {
     // (line 82), not just trivially passing because it saw nothing there at all: run checkFile
     // directly on the real file content, then again with its real classifyInbound( call
     // stripped, and confirm the mutated version DOES trigger a violation.
-    const repoRoot = new URL('../..', import.meta.url).pathname;
+    const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
     const safariFile = 'packages/extension-safari/src/sw.ts';
     const realSrc = readFileSync(join(repoRoot, safariFile), 'utf8');
 
