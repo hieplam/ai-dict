@@ -152,6 +152,36 @@ Decisions:
 - `TUNNEL UP` needs both signals: `server.listening` from the server and `Registered tunnel connection` from cloudflared.
 - The script never prints output of a child process, because cloudflared output can hold the hostname.
 
+### S5 live Green (2026-12-11, owner's machine)
+
+The owner put `CLOUDFLARE_TUNNEL_TOKEN` and `LOOKUP_PUBLIC_URL` in `packages/server/.env`. The
+coordinator ran the live Green on `master`. No output line holds the hostname or a token.
+
+First attempts (Red of the live part): with the token of another tunnel, `bun run server:tunnel`
+printed `TUNNEL UP`, but `bun run server:check --url-from LOOKUP_PUBLIC_URL` printed
+`LOOKUP FAIL healthz: status 530`. The tunnel configuration that Cloudflare sent had no ingress
+rule for the hostname. After the owner put in the token of the right tunnel, the configuration had
+the rule "hostname of LOOKUP_PUBLIC_URL -> http://127.0.0.1:8787".
+
+Green, `bun run server:tunnel`:
+
+```
+TUNNEL UP
+```
+
+Green, `bun run server:check --url-from LOOKUP_PUBLIC_URL`:
+
+```
+LOOKUP PASS healthz
+LOOKUP PASS unauthorized 401
+LOOKUP PASS stream deltas=48 chars=705
+LOOKUP PASS done model=claude-sonnet-5-5
+```
+
+Stub check of the live part: with the server and cloudflared stopped, the same check printed
+`LOOKUP FAIL healthz: status 530`; with cloudflared running and no server on port 8787, the public
+`/healthz` returned status 502.
+
 ## S4
 
 Task: #220, hidden custom server fields, manifests and documents. Goal rows 3 and 5 (e2e half). Ratchet: none (new behaviour).
