@@ -203,3 +203,103 @@ describe('CustomLookupClient', () => {
     expect((e as Error).message).not.toContain('SECRET-TOKEN');
   });
 });
+
+describe('CustomLookupClient edge cases', () => {
+  it('skips malformed frames, unknown events and frames with no data', async () => {
+    const f = okFetch([
+      'event: delta\ndata: {not json\n\n',
+      ': a comment line\n\n',
+      'event: ping\ndata: {"x":1}\n\n',
+      'event: delta\ndata: {"text":42}\n\n',
+      'event: delta\ndata: "scalar"\n\n',
+      delta('ok'),
+      'event: done\ndata: {"model":""}\n\n',
+      done('m'),
+    ]);
+    const result = await make(f).lookup(req);
+    expect(result.markdown).toBe('ok');
+    expect(result.model).toBe('m');
+  });
+
+  it('reads a last frame that has no blank line after it', async () => {
+    const f = okFetch([delta('tail'), 'event: done\ndata: {"model":"m"}']);
+    const result = await make(f).lookup(req);
+    expect(result.markdown).toBe('tail');
+  });
+
+  it('streams the first chunk after 400 characters when the signal lines never come', async () => {
+    const f = okFetch([delta('x'.repeat(450)), done('m')]);
+    const onChunk = vi.fn();
+    await make(f).lookup(req, { onChunk });
+    expect(onChunk).toHaveBeenCalledTimes(1);
+    expect((onChunk.mock.calls[0]![0] as string).length).toBe(450);
+  });
+
+  it('maps a response with no body to PARSE', async () => {
+    const f = vi.fn((url: string, init: unknown) => {
+      void url;
+      void init;
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        json: () => Promise.resolve({}),
+        body: null,
+      });
+    });
+    const e = await failureOf(make(f as never).lookup(req));
+    expect(isLookupError(e) && e.code).toBe('PARSE');
+  });
+
+  it('maps a fetch that throws to NETWORK', async () => {
+    const f = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    const e = await failureOf(make(f).lookup(req));
+    expect(isLookupError(e) && e.code).toBe('NETWORK');
+    // A non-Error rejection is the case under test.
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+    const nonError = vi.fn(() => Promise.reject('boom'));
+    const e2 = await failureOf(make(nonError).lookup(req));
+    expect(isLookupError(e2) && e2.code).toBe('NETWORK');
+  });
+
+  it('maps a timeout to NETWORK', async () => {
+    const f = vi.fn((url: string, init: { signal: AbortSignal }) => {
+      void url;
+      return new Promise<never>((_res, rej) => {
+        init.signal.addEventListener('abort', () => rej(init.signal.reason as Error), {
+          once: true,
+        });
+      });
+    });
+    const client = new CustomLookupClient({
+      fetch: f,
+      getServerUrl: () => 'https://dict.example.com',
+      getToken: () => 't',
+      timeoutMs: 5,
+    });
+    const e = await failureOf(client.lookup(req));
+    expect(isLookupError(e) && e.code).toBe('NETWORK');
+  });
+
+  it('rejects at once when the caller signal is already aborted', async () => {
+    const f = okFetch([done('m')]);
+    const ac = new AbortController();
+    ac.abort(new DOMException('cancelled', 'AbortError'));
+    const e = await failureOf(make(f).lookup(req, { signal: ac.signal }));
+    expect((e as Error).name).toBe('AbortError');
+  });
+
+  it('sends sourceLang and refine when the request has them', async () => {
+    const f = okFetch([delta('a'), done('m')]);
+    await make(f).lookup({ ...req, sourceLang: 'fr', refine: 'simpler' });
+    const init = f.mock.calls[0]![1] as { body: string };
+    const body = JSON.parse(init.body) as Record<string, unknown>;
+    expect(body['sourceLang']).toBe('fr');
+    expect(body['refine']).toBe('simpler');
+  });
+
+  it('ignores a non-numeric Retry-After header', async () => {
+    const e = await failureOf(make(statusFetch(429, 'soon') as never).lookup(req));
+    expect(isLookupError(e) && e.retryAfterSec).toBeUndefined();
+  });
+});
