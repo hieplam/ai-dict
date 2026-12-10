@@ -123,6 +123,12 @@ export default tseslint.config(
       ],
     },
   },
+  // Lookup server tests: a fake LookupStream or query() is an async generator that yields canned values and
+  // awaits nothing. The port type requires an async iterable, so a missing await is correct here.
+  {
+    files: ['packages/server/test/**/*.ts'],
+    rules: { '@typescript-eslint/require-await': 'off' },
+  },
   // JS config files (eslint.config.mjs etc.) have no type info — turn off type-checked rules
   { files: ['**/*.{js,mjs,cjs}'], extends: [tseslint.configs.disableTypeChecked] },
   // scripts/ TS files (tooling tests/configs) sit outside every tsconfig project,

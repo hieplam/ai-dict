@@ -10,6 +10,9 @@
 //   packages/app/src/wire.ts    → only ./domain/* and zod
 //   packages/app/**             → never an extension shell, never outside the package
 //   packages/extension-A/**     → never packages/extension-B
+//   packages/server/**          → only src/claude/ imports the Claude Agent SDK; src/core/ imports neither
+//                                 src/http/ nor src/claude/; http and claude never import each other;
+//                                 the server never imports a shell; no other package imports the server
 //
 // Usage: bun scripts/hard-rule/check-dep-direction.mjs
 
@@ -96,7 +99,7 @@ const RULES = [
     id: 'rule-core-no-shell',
     appliesTo: (file) => inDir(file, 'packages/app'),
     allows: (file, spec) => {
-      if (spec.startsWith('@ai-dict/extension')) return false;
+      if (spec.startsWith('@ai-dict/extension') || spec.startsWith('@ai-dict/server')) return false;
       if (isRelative(spec) && !inDir(resolveRelative(file, spec), 'packages/app')) return false;
       return true;
     },
@@ -113,6 +116,7 @@ const RULES = [
         ? 'extension-safari'
         : 'extension-chrome';
       if (spec === `@ai-dict/${sibling}` || spec.startsWith(`@ai-dict/${sibling}/`)) return false;
+      if (spec === '@ai-dict/server' || spec.startsWith('@ai-dict/server/')) return false;
       if (isRelative(spec) && inDir(resolveRelative(file, spec), `packages/${sibling}`))
         return false;
       return true;
@@ -120,6 +124,38 @@ const RULES = [
     explain:
       'extension shells never import each other — shared behavior belongs in the core behind a port (ref-core-dependency-rule).',
     hint: 'Move the shared logic into packages/app and expose it through @ai-dict/app.',
+  },
+  {
+    id: 'rule-server-sdk-isolation',
+    appliesTo: (file) =>
+      inDir(file, 'packages/server') && !inDir(file, 'packages/server/src/claude'),
+    allows: (_file, spec) => !spec.startsWith('@anthropic-ai/claude-agent-sdk'),
+    explain:
+      'only packages/server/src/claude/ imports the Claude Agent SDK — the rest of the lookup server sees it through the LookupStream port.',
+    hint: 'Move the SDK call into packages/server/src/claude/ and expose it through LookupStream in src/core/ports.ts.',
+  },
+  {
+    id: 'rule-server-layers',
+    appliesTo: (file) => inDir(file, 'packages/server/src'),
+    allows: (file, spec) => {
+      if (spec.startsWith('@ai-dict/extension')) return false;
+      if (!isRelative(spec)) return true;
+      const resolved = resolveRelative(file, spec);
+      if (inDir(file, 'packages/server/src/core')) {
+        return (
+          !inDir(resolved, 'packages/server/src/http') &&
+          !inDir(resolved, 'packages/server/src/claude')
+        );
+      }
+      if (inDir(file, 'packages/server/src/http'))
+        return !inDir(resolved, 'packages/server/src/claude');
+      if (inDir(file, 'packages/server/src/claude'))
+        return !inDir(resolved, 'packages/server/src/http');
+      return true;
+    },
+    explain:
+      'inside the lookup server, core imports neither http nor claude, and http and claude never import each other; only main.ts joins them. The server never imports an extension shell.',
+    hint: 'Share a type through packages/server/src/core/ports.ts and inject the adapter from main.ts.',
   },
 ];
 
@@ -152,6 +188,8 @@ const SCAN_DIRS = [
   'packages/app/src',
   'packages/extension-chrome/src',
   'packages/extension-safari/src',
+  'packages/server/src',
+  'packages/server/scripts',
 ];
 
 function* walk(absDir) {
