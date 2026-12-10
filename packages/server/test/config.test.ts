@@ -8,6 +8,7 @@ describe('loadConfig', () => {
     expect(loadConfig({ LOOKUP_ACCESS_TOKEN: token })).toEqual({
       port: 8787,
       accessToken: token,
+      maxConcurrent: 2,
       model: 'sonnet',
       timeoutMs: 60000,
       oauthToken: undefined,
@@ -58,4 +59,13 @@ describe('loadConfig', () => {
       expect(() => loadConfig({ LOOKUP_ACCESS_TOKEN: token, ...bad })).toThrow(ConfigError);
     },
   );
+
+  it('reads MAX_CONCURRENT_LOOKUPS and refuses 0', () => {
+    expect(
+      loadConfig({ LOOKUP_ACCESS_TOKEN: token, MAX_CONCURRENT_LOOKUPS: '3' }).maxConcurrent,
+    ).toBe(3);
+    expect(() => loadConfig({ LOOKUP_ACCESS_TOKEN: token, MAX_CONCURRENT_LOOKUPS: '0' })).toThrow(
+      ConfigError,
+    );
+  });
 });

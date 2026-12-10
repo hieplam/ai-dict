@@ -68,3 +68,43 @@ Stub check:
 - A `CustomLookupClient.lookup` that returns a fixed result: 19 of 19 tests of `custom-lookup-client.test.ts` fail.
 - `configuredProvidersFor` without the custom branch: "custom is configured when URL and token are set" fails.
 - A backup that copies every settings field: "a settings object that holds the server token gives a backup with no token and no URL" fails.
+
+## S2
+
+Task: #218, access token guard and request limits. Goal row 2. Ratchet: none (new behaviour).
+
+Red (before building; the old app plus an `isAuthorized` that always allows), `bun run --filter @ai-dict/server test auth`:
+
+```text
+ × answers 401 for no Authorization header, and the lookup does not run
+ × answers 401 for a wrong token, and the lookup does not run
+ ... (AssertionError: expected 200 to be 401)
+ × answers 429 with Retry-After for a third lookup while 2 run (expected 200 to be 429)
+      Tests  9 failed | 6 passed (15)
+```
+
+Green (after building):
+
+```text
+server unit suite: 7 files, 77 tests passed. Coverage lines 100 %, statements 99.54 %, branches 95.72 %, functions 97.43 % (floor 90 %)
+$ bun run server:check   (real Claude login, server on 127.0.0.1:8787, Bun on Windows)
+LOOKUP PASS healthz
+LOOKUP PASS unauthorized 401
+LOOKUP PASS stream deltas=58 chars=866
+LOOKUP PASS done model=claude-sonnet-5-5
+EXIT=0
+```
+
+`bun run typecheck`, `bun run lint`, `bun run format:check`: exit 0.
+
+Stub check:
+
+- `isAuthorized` that always returns true: 8 of 15 auth tests fail (the six 401 cases, the 401-before-body case, the letter-case case).
+- `isAuthorized` that always returns false: 7 of 15 fail, including "answers 200 and calls the lookup one time for the right token" (and the live line `stream` would fail with status 401).
+
+Decisions:
+
+- The access token check runs before the body is read, so a request with no token gets 401 also when its body is over the limit.
+- The scheme `Bearer` is matched in any letter case (RFC 9110). Both sides are hashed with SHA-256 before `timingSafeEqual`, so the lengths are equal.
+- The limit is the setting `MAX_CONCURRENT_LOOKUPS` (default 2, minimum 1). The slot is taken after the 400 and 413 checks and released one time when the stream ends, fails, or the client closes it.
+- The tests of `config.test.ts` (default values) and `live-check.test.ts` (the line list) got the new field and the new line, because the behaviour they describe changed. No case was removed or loosened.

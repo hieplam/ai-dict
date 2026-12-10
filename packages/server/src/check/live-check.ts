@@ -70,6 +70,19 @@ export async function runLiveCheck(deps: LiveCheckDeps): Promise<boolean> {
   if (health.status !== 200) return fail('healthz', `status ${health.status}`);
   deps.print('LOOKUP PASS healthz');
 
+  let denied: Response;
+  try {
+    denied = await deps.fetch(`${deps.baseUrl}/lookup`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(CHECK_REQUEST),
+    });
+  } catch {
+    return fail('unauthorized', 'unreachable');
+  }
+  if (denied.status !== 401) return fail('unauthorized', `status ${denied.status}`);
+  deps.print('LOOKUP PASS unauthorized 401');
+
   let res: Response;
   try {
     res = await deps.fetch(`${deps.baseUrl}/lookup`, {

@@ -26,13 +26,13 @@ export function fakeLookup(events: LookupEvent[]): {
   return { lookup, calls };
 }
 
-export function makeApp(lookup: LookupStream, maxBodyBytes = 16 * 1024) {
+export function makeApp(lookup: LookupStream, maxBodyBytes = 16 * 1024, maxConcurrent = 2) {
   const lines: string[] = [];
   const app = createApp({
     lookup,
     accessToken: ACCESS_TOKEN,
     log: createLogger((line) => lines.push(line)),
-    limits: { maxBodyBytes },
+    limits: { maxBodyBytes, maxConcurrent },
   });
   return { app, lines };
 }
