@@ -2,7 +2,7 @@
 
 - **Status:** Blocked (cannot implement for now) — owner ruling, 2026-09-29
 - **Deciders:** owner (Hiep Lam), Shaman session 2026-09-29
-- **Supersedes / superseded by:** —
+- **Supersedes / superseded by:** — (narrowed by ADR 0002: an owner-only lookup server is permitted)
 
 An ADR (Architecture Decision Record) is a short document that captures one significant
 decision, the context that forced it, and its consequences, so a later reader knows why the
