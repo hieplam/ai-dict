@@ -6,6 +6,7 @@ export const LISTEN_HOST = '127.0.0.1';
 const ConfigSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
   LOOKUP_ACCESS_TOKEN: z.string().min(32),
+  MAX_CONCURRENT_LOOKUPS: z.coerce.number().int().min(1).default(2),
   CLAUDE_MODEL: z.string().min(1).default('sonnet'),
   CLAUDE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(60000),
   CLAUDE_CODE_OAUTH_TOKEN: z.string().optional(),
@@ -14,6 +15,7 @@ const ConfigSchema = z.object({
 export interface Config {
   readonly port: number;
   readonly accessToken: string;
+  readonly maxConcurrent: number;
   readonly model: string;
   readonly timeoutMs: number;
   readonly oauthToken: string | undefined;
@@ -38,6 +40,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): C
   return {
     port: v.PORT,
     accessToken: v.LOOKUP_ACCESS_TOKEN,
+    maxConcurrent: v.MAX_CONCURRENT_LOOKUPS,
     model: v.CLAUDE_MODEL,
     timeoutMs: v.CLAUDE_TIMEOUT_MS,
     oauthToken: v.CLAUDE_CODE_OAUTH_TOKEN,

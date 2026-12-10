@@ -3,17 +3,20 @@ import { z } from 'zod';
 import type { Logger } from '../core/log.ts';
 import { LookupError } from '../core/ports.ts';
 import type { LookupPayload, LookupStream } from '../core/ports.ts';
+import { isAuthorized } from './auth.ts';
 import { SSE_HEADERS, sseStream } from './sse.ts';
 import type { SseEvent } from './sse.ts';
 
 export interface AppLimits {
   /** The largest body of POST /lookup, in bytes. */
   readonly maxBodyBytes: number;
+  /** The most lookups that run at the same time. A lookup over this number gets 429. */
+  readonly maxConcurrent: number;
 }
 
 export interface AppDeps {
   readonly lookup: LookupStream;
-  /** The access token. The guard that checks it is task S2. */
+  /** The access token that POST /lookup needs as a Bearer token. */
   readonly accessToken: string;
   readonly log: Logger;
   readonly limits: AppLimits;
@@ -42,10 +45,14 @@ void schemaMatchesPayload;
 export function createApp(deps: AppDeps): Hono {
   const now = deps.now ?? Date.now;
   const app = new Hono();
+  let active = 0;
 
   app.get('/healthz', (c) => c.json({ status: 'ok' }));
 
   app.post('/lookup', async (c) => {
+    if (!isAuthorized(c.req.header('authorization'), deps.accessToken)) {
+      return c.json({ message: 'Unauthorized' }, 401, { 'www-authenticate': 'Bearer' });
+    }
     const declared = Number(c.req.header('content-length'));
     if (Number.isFinite(declared) && declared > deps.limits.maxBodyBytes) {
       return c.json({ message: 'Payload Too Large' }, 413);
@@ -63,11 +70,26 @@ export function createApp(deps: AppDeps): Hono {
     const parsed = LookupBodySchema.safeParse(json);
     if (!parsed.success) return c.json({ message: 'Bad Request' }, 400);
 
+    if (active >= deps.limits.maxConcurrent) {
+      return c.json({ message: 'Too Many Requests' }, 429, { 'retry-after': '5' });
+    }
+    active += 1;
+    // The slot is released one time: when the stream ends, when it fails, or when the client closes it.
+    let released = false;
+    const release = (): void => {
+      if (released) return;
+      released = true;
+      active -= 1;
+    };
+
     const abort = new AbortController();
     c.req.raw.signal.addEventListener('abort', () => abort.abort(), { once: true });
-    const events = runLookup(deps, parsed.data, abort.signal, now);
+    const events = runLookup(deps, parsed.data, abort.signal, now, release);
     return new Response(
-      sseStream(events, () => abort.abort()),
+      sseStream(events, () => {
+        abort.abort();
+        release();
+      }),
       { headers: SSE_HEADERS },
     );
   });
@@ -82,6 +104,7 @@ async function* runLookup(
   payload: LookupPayload,
   signal: AbortSignal,
   now: () => number,
+  release: () => void,
 ): AsyncGenerator<SseEvent> {
   const started = now();
   let deltas = 0;
@@ -112,6 +135,7 @@ async function* runLookup(
     outcome = code;
     yield { event: 'error', data: { code } };
   } finally {
+    release();
     deps.log.info('lookup.done', {
       outcome,
       model,

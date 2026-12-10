@@ -28,11 +28,12 @@ const good: LookupEvent[] = [
 ];
 
 describe('runLiveCheck', () => {
-  it('prints the three PASS lines through the real HTTP app', async () => {
+  it('prints the four PASS lines through the real HTTP app', async () => {
     const { ok, lines } = await run(fakeLookup(good).lookup);
     expect(ok).toBe(true);
     expect(lines).toEqual([
       'LOOKUP PASS healthz',
+      'LOOKUP PASS unauthorized 401',
       'LOOKUP PASS stream deltas=2 chars=5',
       'LOOKUP PASS done model=claude-sonnet-test',
     ]);
@@ -97,13 +98,25 @@ describe('runLiveCheck', () => {
     const health = new Response('{}', { status: 200 });
     let n = 0;
     const down = await run(fakeLookup(good).lookup, () =>
-      ++n === 1 ? Promise.resolve(health) : Promise.reject(new Error('x')),
+      ++n === 1
+        ? Promise.resolve(health)
+        : n === 2
+          ? Promise.resolve(new Response('', { status: 401 }))
+          : Promise.reject(new Error('x')),
     );
-    expect(down.lines).toEqual(['LOOKUP PASS healthz', 'LOOKUP FAIL stream: unreachable']);
+    expect(down.lines).toEqual([
+      'LOOKUP PASS healthz',
+      'LOOKUP PASS unauthorized 401',
+      'LOOKUP FAIL stream: unreachable',
+    ]);
     n = 0;
     const bad = await run(fakeLookup(good).lookup, () =>
       Promise.resolve(
-        ++n === 1 ? new Response('{}', { status: 200 }) : new Response('', { status: 500 }),
+        ++n === 1
+          ? new Response('{}', { status: 200 })
+          : n === 2
+            ? new Response('', { status: 401 })
+            : new Response('', { status: 500 }),
       ),
     );
     expect(bad.lines.at(-1)).toBe('LOOKUP FAIL stream: status 500');
@@ -115,10 +128,12 @@ describe('runLiveCheck', () => {
       Promise.resolve(
         ++n === 1
           ? new Response('{}', { status: 200 })
-          : new Response(
-              'event: delta\ndata: {oops\n\nevent: error\ndata: {"code":"TIMEOUT"}\n\n',
-              { status: 200 },
-            ),
+          : n === 2
+            ? new Response('', { status: 401 })
+            : new Response(
+                'event: delta\ndata: {oops\n\nevent: error\ndata: {"code":"TIMEOUT"}\n\n',
+                { status: 200 },
+              ),
       ),
     );
     expect(lines.at(-1)).toBe('LOOKUP FAIL stream: error TIMEOUT');
@@ -126,5 +141,22 @@ describe('runLiveCheck', () => {
       expect(line).not.toContain(ACCESS_TOKEN);
       expect(line).not.toContain(BASE);
     }
+  });
+
+  it('fails when the server lets a request with no token pass', async () => {
+    let n = 0;
+    const { ok, lines } = await run(fakeLookup(good).lookup, () =>
+      Promise.resolve(new Response('{}', { status: ++n === 1 ? 200 : 200 })),
+    );
+    expect(ok).toBe(false);
+    expect(lines.at(-1)).toBe('LOOKUP FAIL unauthorized: status 200');
+  });
+
+  it('fails with a fixed reason when the request with no token cannot be sent', async () => {
+    let n = 0;
+    const { lines } = await run(fakeLookup(good).lookup, () =>
+      ++n === 1 ? Promise.resolve(new Response('{}')) : Promise.reject(new Error('x')),
+    );
+    expect(lines.at(-1)).toBe('LOOKUP FAIL unauthorized: unreachable');
   });
 });

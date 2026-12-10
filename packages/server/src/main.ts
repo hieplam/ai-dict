@@ -23,7 +23,7 @@ try {
     lookup,
     accessToken: config.accessToken,
     log,
-    limits: { maxBodyBytes: 16 * 1024 },
+    limits: { maxBodyBytes: 16 * 1024, maxConcurrent: config.maxConcurrent },
   });
   serve({ fetch: app.fetch, hostname: LISTEN_HOST, port: config.port }, (info) => {
     log.info('server.listening', { port: info.port, model: config.model });
