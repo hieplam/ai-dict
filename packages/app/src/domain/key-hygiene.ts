@@ -48,6 +48,7 @@ const PROVIDER_LABEL: Record<Provider, string> = {
   gemini: 'Gemini',
   openai: 'OpenAI',
   anthropic: 'Anthropic (Claude)',
+  custom: 'Custom server',
 };
 
 // A real key from any of the three providers is comfortably longer than this — Gemini's AIza…

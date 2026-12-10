@@ -27,6 +27,8 @@ function defaults(): Settings {
     provider: 'gemini',
     openaiApiKey: '',
     anthropicApiKey: '',
+    customServerUrl: '',
+    customServerToken: '',
   };
 }
 

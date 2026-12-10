@@ -26,6 +26,7 @@ const NAMES: Record<Provider, { product: string; vendor: string }> = {
   gemini: { product: 'Gemini', vendor: 'Google' },
   openai: { product: 'OpenAI', vendor: 'OpenAI' },
   anthropic: { product: 'Claude', vendor: 'Anthropic' },
+  custom: { product: 'Custom server', vendor: 'Custom server' },
 };
 
 function sanitize(msg: string): string {
@@ -35,6 +36,13 @@ function sanitize(msg: string): string {
 export function mapError(input: ErrorInput): LookupError {
   switch (input.kind) {
     case 'no-key': {
+      if (input.provider === 'custom') {
+        return {
+          code: 'NO_KEY',
+          message: 'Add your server URL and access token in Settings.',
+          retryable: false,
+        };
+      }
       const { product } = NAMES[input.provider ?? 'gemini'];
       return {
         code: 'NO_KEY',
@@ -110,7 +118,10 @@ export function mapError(input: ErrorInput): LookupError {
         )
           return {
             code: 'INVALID_KEY',
-            message: `${vendor} rejected the API key.`,
+            message:
+              input.provider === 'custom'
+                ? 'The server rejected the access token.'
+                : `${vendor} rejected the API key.`,
             retryable: false,
           };
         if (status === 429 || geminiStatus === 'RESOURCE_EXHAUSTED')

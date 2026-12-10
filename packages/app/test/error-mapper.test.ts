@@ -394,3 +394,18 @@ describe('mapError — BILLING (D1: billing/quota exhaustion)', () => {
     expect(openai401.code).toBe('INVALID_KEY');
   });
 });
+
+describe('custom provider errors (S3)', () => {
+  it('maps no-key to a message about the server URL and the access token', () => {
+    const e = mapError({ kind: 'no-key', provider: 'custom' });
+    expect(e.code).toBe('NO_KEY');
+    expect(e.message).toContain('access token');
+  });
+
+  it('maps 401 to INVALID_KEY and 429 to RATE_LIMIT with the custom wording', () => {
+    expect(mapError({ kind: 'http', status: 401, provider: 'custom' }).code).toBe('INVALID_KEY');
+    const r = mapError({ kind: 'http', status: 429, provider: 'custom', retryAfterSec: 5 });
+    expect(r.code).toBe('RATE_LIMIT');
+    expect(r.message).toContain('Custom server');
+  });
+});

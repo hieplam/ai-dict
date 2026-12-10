@@ -34,6 +34,8 @@ const DEFAULTS: Settings = {
   provider: 'gemini',
   openaiApiKey: '',
   anthropicApiKey: '',
+  customServerUrl: '',
+  customServerToken: '',
   glossMode: false,
 };
 
@@ -107,7 +109,9 @@ form.addEventListener('save', (e) => {
   const next = (e as CustomEvent<SettingsFormValue>).detail;
   void load()
     .then((cur) =>
-      browser.storage.local.set({ settings: { ...cur, ...next, hasKey: hasKeyFor(next) } }),
+      browser.storage.local.set({
+        settings: { ...cur, ...next, hasKey: hasKeyFor({ ...cur, ...next }) },
+      }),
     )
     .then(
       () => {

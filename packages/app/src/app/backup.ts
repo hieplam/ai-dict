@@ -5,7 +5,8 @@ export const BACKUP_VERSION = 1;
 
 /**
  * B9: the non-secret settings fields worth carrying to another device (design spec §3.1).
- * Deliberately excludes apiKey/openaiApiKey/anthropicApiKey (S1) and the derived hasKey/
+ * Deliberately excludes apiKey/openaiApiKey/anthropicApiKey and the custom server URL and
+ * access token (S1) and the derived hasKey/
  * configuredProviders (recomputed live from whatever key exists on the destination device —
  * never carried across).
  */

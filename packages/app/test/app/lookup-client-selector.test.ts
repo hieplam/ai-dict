@@ -42,6 +42,7 @@ function pool(opts: {
       gemini: opts.gemini ?? stubOk('gemini-model'),
       openai: opts.openai ?? stubOk('openai-model'),
       anthropic: opts.anthropic ?? stubOk('anthropic-model'),
+      custom: stubOk('custom-model'),
     },
     getProvider: () => opts.primary ?? 'gemini',
     getConfiguredProviders: () => opts.configured ?? ['gemini'],
@@ -188,7 +189,12 @@ describe('createLookupClientSelector', () => {
     const gemini = stubOk('gemini-model');
     const openai = stubOk('openai-model');
     const p = createLookupClientSelector({
-      clients: { gemini, openai, anthropic: stubOk('anthropic-model') },
+      clients: {
+        gemini,
+        openai,
+        anthropic: stubOk('anthropic-model'),
+        custom: stubOk('custom-model'),
+      },
       getProvider: () => primary,
       getConfiguredProviders: () => configured,
     });

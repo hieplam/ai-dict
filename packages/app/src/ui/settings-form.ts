@@ -2,7 +2,7 @@ import { adoptStyles } from './styles/adopt';
 import { BASE_VARS, THEME_CSS, BRAND_MARK_SVG, ICON_SHIELD } from './styles/tokens';
 import { DEFAULT_OUTPUT_FORMAT, PROMPT_ENVELOPE } from '../domain/default-template';
 import { buildPrompt } from '../domain/prompt-template';
-import { PROVIDERS, configuredProvidersFor, type Provider, type Theme } from '../domain/types';
+import { KEY_PROVIDERS, configuredProvidersFor, type Provider, type Theme } from '../domain/types';
 import { normalize, hintFor } from '../domain/key-hygiene';
 import { deriveKeyStatusRows, type ShortcutStatusRow } from '../domain/setup-health-policy';
 
@@ -66,6 +66,7 @@ const KEY_LABEL: Record<Provider, string> = {
   gemini: 'Gemini API key',
   openai: 'OpenAI API key',
   anthropic: 'Anthropic (Claude) API key',
+  custom: 'Access token',
 };
 
 // Single source of truth for the "key comes from the build env" wording, shared
@@ -210,7 +211,7 @@ const MARKUP = `<header><span class="brand">${BRAND_MARK_SVG}<span>AI Dictionary
     <section class="sec" aria-labelledby="sec-health">
       <h2 class="sec-h" id="sec-health">Check my setup</h2>
       <p class="health-group-h">API keys</p>
-      ${PROVIDERS.map(
+      ${KEY_PROVIDERS.map(
         (p) => `<div class="health-row" id="key-status-${p}">
         <span class="health-label">${KEY_LABEL[p]}</span>
         <span class="health-badge" id="key-status-${p}-badge">Missing</span>
@@ -359,7 +360,7 @@ export class SettingsForm extends HTMLElement {
   private _provider: Provider = 'gemini';
   // One stash per provider; the visible #key field shows only the selected
   // provider's key and is committed back into the stash before any switch/save.
-  private _keys: Record<Provider, string> = { gemini: '', openai: '', anthropic: '' };
+  private _keys: Record<Provider, string> = { gemini: '', openai: '', anthropic: '', custom: '' };
   // The envelope textarea is prefilled with the built-in envelope for editing, so a non-empty
   // textarea does NOT by itself mean an override. This flag records whether the current textarea
   // content is a real override (a legacy custom envelope was hydrated, or the user typed) — only
@@ -478,7 +479,7 @@ export class SettingsForm extends HTMLElement {
       );
     });
     this.relay('#assign-shortcuts', 'open-shortcuts-page');
-    for (const p of PROVIDERS) {
+    for (const p of KEY_PROVIDERS) {
       this.q<HTMLButtonElement>(`#key-status-${p}-fix`).addEventListener('click', () =>
         this.jumpToProviderKey(p),
       );
@@ -974,6 +975,7 @@ export class SettingsForm extends HTMLElement {
       gemini: v.apiKey,
       openai: v.openaiApiKey ?? '',
       anthropic: v.anthropicApiKey ?? '',
+      custom: '',
     };
     this.q<HTMLSelectElement>('#provider').value = this._provider;
     this.q<HTMLSelectElement>('#target').value = v.targetLang;

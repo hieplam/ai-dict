@@ -38,7 +38,8 @@
                 "enum": [
                   "gemini",
                   "openai",
-                  "anthropic"
+                  "anthropic",
+                  "custom"
                 ]
               },
               "forceLiteral": {
@@ -666,7 +667,8 @@
                 "enum": [
                   "gemini",
                   "openai",
-                  "anthropic"
+                  "anthropic",
+                  "custom"
                 ]
               },
               "fallbackFrom": {
@@ -674,7 +676,8 @@
                 "enum": [
                   "gemini",
                   "openai",
-                  "anthropic"
+                  "anthropic",
+                  "custom"
                 ]
               },
               "definedAs": {
@@ -770,7 +773,8 @@
                   "enum": [
                     "gemini",
                     "openai",
-                    "anthropic"
+                    "anthropic",
+                    "custom"
                   ]
                 }
               },
@@ -855,7 +859,8 @@
                       "enum": [
                         "gemini",
                         "openai",
-                        "anthropic"
+                        "anthropic",
+                        "custom"
                       ]
                     },
                     "fallbackFrom": {
@@ -863,7 +868,8 @@
                       "enum": [
                         "gemini",
                         "openai",
-                        "anthropic"
+                        "anthropic",
+                        "custom"
                       ]
                     },
                     "definedAs": {

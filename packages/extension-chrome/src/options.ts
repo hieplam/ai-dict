@@ -53,6 +53,8 @@ const DEFAULTS: Settings = {
   provider: 'gemini',
   openaiApiKey: '',
   anthropicApiKey: '',
+  customServerUrl: '',
+  customServerToken: '',
   glossMode: false,
 };
 
@@ -129,6 +131,9 @@ function applyProviderKey(
       return { ...base, openaiApiKey: apiKey };
     case 'anthropic':
       return { ...base, anthropicApiKey: apiKey };
+    case 'custom':
+      // The custom provider has a URL and a token, not one key: its form is task S4.
+      return base;
   }
 }
 
@@ -218,16 +223,19 @@ function wireSettings(form: SettingsForm): void {
   form.addEventListener('save', (e) => {
     const next = (e as CustomEvent<SettingsFormValue>).detail;
     const shouldRetest = form.consumeAutoRetest();
-    const configured: Provider[] = [];
-    if (next.apiKey) configured.push('gemini');
-    if (next.openaiApiKey) configured.push('openai');
-    if (next.anthropicApiKey) configured.push('anthropic');
     void load()
-      .then((cur) =>
-        chrome.storage.local.set({
-          settings: { ...cur, ...next, hasKey: hasKeyFor(next), configuredProviders: configured },
-        }),
-      )
+      .then((cur) => {
+        // Merge first: the form value has no custom server fields (task S4), so the stored URL
+        // and token in `cur` must still count toward hasKey and configuredProviders.
+        const merged = { ...cur, ...next };
+        return chrome.storage.local.set({
+          settings: {
+            ...merged,
+            hasKey: hasKeyFor(merged),
+            configuredProviders: configuredProvidersFor(merged),
+          },
+        });
+      })
       .then(
         () => {
           // Re-stamp so the page itself reflects a theme change immediately on save.
