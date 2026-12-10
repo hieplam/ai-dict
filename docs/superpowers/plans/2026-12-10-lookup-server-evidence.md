@@ -151,3 +151,40 @@ Decisions:
 - The runner is in `scripts/tunnel-lib.ts` (testable, with injected commands) and `scripts/tunnel.ts` (the CLI). The stand-ins are Node scripts in `test/stand-in/`, because Node cannot start a `.cmd` file without a shell on Windows.
 - `TUNNEL UP` needs both signals: `server.listening` from the server and `Registered tunnel connection` from cloudflared.
 - The script never prints output of a child process, because cloudflared output can hold the hostname.
+
+## S4
+
+Task: #220, hidden custom server fields, manifests and documents. Goal rows 3 and 5 (e2e half). Ratchet: none (new behaviour).
+
+Red (before building; the master build of the extension), `cd packages/extension-chrome && bunx playwright test e2e/custom-server.spec.ts`:
+
+```text
+  ok  case 1: no custom server control before the Konami code, and 3 providers in the select
+  not ok  case 2 ... waiting for locator('settings-form').getByLabel('Server URL')
+  not ok  case 3 ... waiting for locator('settings-form').getByLabel('Server URL')
+  not ok  case 4 ... waiting for locator('settings-form').getByLabel('Server URL')
+  3 failed, 1 passed
+```
+
+Case 1 passes on master on purpose: it locks the hidden state, so a form that always shows the fields fails it.
+
+Green (after building, `bun run build:chrome:e2e`):
+
+```text
+  ok  case 1 (3.8s)  ok  case 2 (7.6s)  ok  case 3 (5.0s)  ok  case 4 (6.5s)
+$ bunx playwright test (full suite, one run, 37.7 min): 223 passed, 12 skipped, 2 failed
+  cooldown.spec.ts: passed on re-run (timing, machine busy)
+  error-reporting.spec.ts: needs a dist built with GA4_MEASUREMENT_ID and GA4_API_SECRET (as CI does); passed on re-run with both set
+```
+
+Unit: app 1282 tests passed, coverage 97.2 % statements (floor 90 %); extension-chrome 68, extension-safari 23, server 77 passed. `bun run lint`, `format:check`, `typecheck`, `knip`: exit 0.
+
+Stub check: a chrome manifest without `https: http://localhost:* http://127.0.0.1:*` in `connect-src` fails case 2 (card shows "Network failed. Check connection and retry."). The other stubs of the plan fail by construction: the fixture server is the only source of the card text, the form unit tests fail a form that always shows the fields, and the backup and error-report unit tests fail a copy of every field.
+
+Decisions:
+
+- The two fields are built when the Konami code unlocks the panel, so before it the DOM holds no text "Server URL" or "Custom server". The saved values live in the form state and go back unchanged on Save.
+- The fixture server runs the real `createApp` on port 0 behind a small Node `http` adapter, because the hono packages are not hoisted to the extension package.
+- `activeProviderFor` (domain) is the `getProvider` rule of both service workers. `hasKeyFor` uses it too, so a server-only setup counts as configured.
+- The error report masks every web address and bearer value in its message fields.
+- C3 step skipped: the `c3` CLI is not installed here (follow-up #225).
