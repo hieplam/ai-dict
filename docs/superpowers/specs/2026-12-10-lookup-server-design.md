@@ -16,13 +16,13 @@ One name for one item, in code, docs and tests:
 
 ## 2. Ratified goal (owner, 2026-12-10)
 
-| #   | What the owner sees                                                                                                                                                              | Oracle                                                                                                                 | Threshold                                                        | Ratchet              |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------- |
-| 1   | `POST /lookup` on the owner's machine streams a definition from Claude Sonnet                                                                                                    | Live run of `bun run server:check` against the real lookup server and the real Claude login; it asserts structure only | at least 2 `delta` events, then one `done` event                 | none (new behaviour) |
-| 2   | A request with no access token, or a wrong one, gets HTTP 401 and `query()` does not run                                                                                         | Test on the real HTTP app with a counting fake of `query()`                                                            | status 401, 0 calls                                              | none (new behaviour) |
-| 3   | In the options page the owner selects the provider "Custom server", enters the server URL and the access token, and then select → Define shows the card with the server's answer | Playwright e2e: the built extension calls a real local HTTP server process (real routes and auth, fake Claude)         | the card shows the text the server streamed                      | none (new behaviour) |
-| 4   | The same lookup works through the public hostname of the Cloudflare tunnel                                                                                                       | `bun run server:check --url <public hostname>` on the owner's machine                                                  | same lines as row 1, through the hostname                        | none (new behaviour) |
-| 5   | The access token stays in the service worker and the options page: the content script, a backup file and the logs never hold it, while the provider shows as configured          | Unit and wire-schema contract tests plus the e2e of row 3                                                              | `configuredProviders` contains `custom`; 0 places hold the token | none (new behaviour) |
+| #   | What the owner sees                                                                                                                                                                                                                                                 | Oracle                                                                                                                 | Threshold                                                                             | Ratchet              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------- |
+| 1   | `POST /lookup` on the owner's machine streams a definition from Claude Sonnet                                                                                                                                                                                       | Live run of `bun run server:check` against the real lookup server and the real Claude login; it asserts structure only | at least 2 `delta` events, then one `done` event                                      | none (new behaviour) |
+| 2   | A request with no access token, or a wrong one, gets HTTP 401 and `query()` does not run                                                                                                                                                                            | Test on the real HTTP app with a counting fake of `query()`                                                            | status 401, 0 calls                                                                   | none (new behaviour) |
+| 3   | The options page shows no custom server control until the owner enters the Konami code. Then the Developer panel shows the fields "Server URL" and "Access token". After the owner saves both, select → Define shows the card with the server's answer              | Playwright e2e: the built extension calls a real local HTTP server process (real routes and auth, fake Claude)         | 0 custom server controls before the code; the card shows the text the server streamed | none (new behaviour) |
+| 4   | The same lookup works through the public hostname of the Cloudflare tunnel                                                                                                                                                                                          | `bun run server:check --url <public hostname>` on the owner's machine                                                  | same lines as row 1, through the hostname                                             | none (new behaviour) |
+| 5   | The access token and the server URL stay in the service worker and the options page: the content script, a backup file, an error report and the logs never hold them, while the provider shows as configured. The extension package holds no server name or address | Unit and wire-schema contract tests plus the e2e of row 3                                                              | `configuredProviders` contains `custom`; 0 places hold the token or the URL           | none (new behaviour) |
 
 Acceptance bar and scope: see the epic body.
 
@@ -144,25 +144,36 @@ cost. It never holds the word, the sentence, the page URL, the answer, a token o
 - Server URL rule (pure function in `domain/`): `https://` with any host, or `http://` with the
   host `localhost` or `127.0.0.1`. One trailing slash is removed. Every other value is refused
   in the options page.
-- The backup file and the history export never hold the access token.
+- The backup file, the history export and an error report never hold the access token or the
+  server URL.
 
 ### 4.2 Shells
 
 - Chrome `sw.ts` builds the `CustomLookupClient` with `fetch` and a getter that reads the two
   settings. Safari `sw.ts` does the same, so both shells compile; the Safari options page gets the
   same form because the form is the shared `settings-form` component.
-- `settings-form`: the provider select gets the option "Custom server". When it is selected the
-  form shows the fields "Server URL" and "Access token" (a password field) in place of the API key
-  field. Paperlight tokens only.
+- `settings-form` (owner ruling 2026-12-10: the feature is hidden): the provider select does NOT
+  change. The Developer panel, which only the Konami code reveals (`KONAMI_SEQUENCE` in
+  `settings-form.ts`), gets two fields: "Server URL" and "Access token" (a password field). Before
+  the code, the options page shows no custom server control and no text that names the feature.
+  Paperlight tokens only.
+- Which provider answers: when both fields are saved, the service worker's `getProvider` returns
+  `custom`, so the lookup server answers first and the other configured providers stay as the
+  fallback of the selector. When a field is empty, the stored provider answers as today. The stored
+  `provider` value is never `custom`.
+- The extension package holds no server name or address: no default, no placeholder with a real
+  host, no build-time value. The server URL exists only in `chrome.storage.local` after the owner
+  typed it.
 - Chrome and Safari manifests: `connect-src` gains `https: http://localhost:* http://127.0.0.1:*`.
 - `rule-api-key-isolation`: the token is read only in `sw.ts` and `options.ts`, which the scanner
   already allows.
 
 ### 4.3 Product documents
 
-`PRIVACY.md`, `README.md` and `docs/ROADMAP.md` §3 rule 1 state the exception of ADR 0002. The
-landing page `#start` does not change: the custom provider is an advanced option and the three
-steps for a store user are the same. C3 gets the new component through the `c3` CLI.
+`PRIVACY.md` and `docs/ROADMAP.md` §3 rule 1 state the exception of ADR 0002 in one neutral
+sentence each (Developer mode can send a lookup to a server URL that the user entered), because
+the privacy text must stay true. `README.md` and the landing page do not name the feature: it is
+hidden. C3 gets the new component through the `c3` CLI.
 
 ## 5. The tunnel
 
