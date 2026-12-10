@@ -7,6 +7,7 @@ import {
   GeminiLookupClient,
   OpenAILookupClient,
   AnthropicLookupClient,
+  CustomLookupClient,
   createLookupClientSelector,
   buildRouter,
   WriteQueue,
@@ -57,6 +58,8 @@ async function readFullSettings(): Promise<Settings> {
       provider: 'gemini',
       openaiApiKey: '',
       anthropicApiKey: '',
+      customServerUrl: '',
+      customServerToken: '',
     }
   );
 }
@@ -106,6 +109,13 @@ const router = buildRouter({
         fetch: (u, i) => fetch(u, i),
         // S1: key read from storage here in SW only; never sent to the wire or content scripts.
         getApiKey: async () => (await readFullSettings()).anthropicApiKey ?? '',
+      }),
+      custom: new CustomLookupClient({
+        fetch: (u, i) => fetch(u, i),
+        // S1: the server URL and the access token are read from storage here in the SW only;
+        // they never go to the wire or to a content script.
+        getServerUrl: async () => (await readFullSettings()).customServerUrl ?? '',
+        getToken: async () => (await readFullSettings()).customServerToken ?? '',
       }),
     },
     // Settings stored before the provider field existed have no `provider` → Gemini.

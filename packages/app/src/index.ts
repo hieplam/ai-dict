@@ -22,6 +22,7 @@ export * from './domain/onboarding-policy'; // C1
 export * from './domain/setup-health-policy';
 export * from './domain/ui-flags';
 export * from './domain/error-mapper';
+export * from './domain/custom-server-url';
 export * from './domain/highlight-policy'; // B3
 export * from './domain/backup-policy';
 export {
@@ -44,6 +45,7 @@ export * from './app/gemini-lookup-client';
 export * from './app/gemini-streaming';
 export * from './app/openai-lookup-client';
 export * from './app/anthropic-lookup-client';
+export * from './app/custom-lookup-client';
 export * from './app/lookup-client-selector';
 export * from './app/inline-bottom-sheet-renderer';
 export * from './app/save-reply-guard';

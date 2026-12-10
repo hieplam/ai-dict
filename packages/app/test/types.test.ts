@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { hasKeyFor, normalizeTheme, PROVIDERS, configuredProvidersFor } from '../src';
+import {
+  hasKeyFor,
+  normalizeTheme,
+  PROVIDERS,
+  KEY_PROVIDERS,
+  configuredProvidersFor,
+} from '../src';
 import type { Settings, PublicSettings, Theme } from '../src';
 
 describe('Settings public shape (FIX 1 — contract lock)', () => {
@@ -19,6 +25,8 @@ describe('Settings public shape (FIX 1 — contract lock)', () => {
       provider: 'gemini',
       openaiApiKey: '',
       anthropicApiKey: '',
+      customServerUrl: '',
+      customServerToken: '',
     };
     expect(s.targetLang).toBe('vi');
     expect(s.outputFormat).toBe('{word}');
@@ -64,8 +72,8 @@ describe('hasKeyFor — hasKey derives from the selected provider', () => {
 });
 
 describe('PROVIDERS + configuredProvidersFor', () => {
-  it('PROVIDERS canonical order is gemini, openai, anthropic', () => {
-    expect(PROVIDERS).toEqual(['gemini', 'openai', 'anthropic']);
+  it('KEY_PROVIDERS canonical order is gemini, openai, anthropic', () => {
+    expect(KEY_PROVIDERS).toEqual(['gemini', 'openai', 'anthropic']);
   });
 
   it('configuredProvidersFor lists only providers with non-empty keys, canonical order', () => {
@@ -111,5 +119,35 @@ describe('normalizeTheme — coerce stored/unknown theme to a valid Paperlight t
     expect(normalizeTheme(null)).toBe<Theme>('sepia');
     expect(normalizeTheme('midnight')).toBe<Theme>('sepia');
     expect(normalizeTheme(42)).toBe<Theme>('sepia');
+  });
+});
+
+describe('custom provider (S3)', () => {
+  it('PROVIDERS ends with custom', () => {
+    expect(PROVIDERS).toEqual(['gemini', 'openai', 'anthropic', 'custom']);
+  });
+
+  it('custom is configured when URL and token are set', () => {
+    expect(
+      configuredProvidersFor({ customServerUrl: 'https://d.example.com', customServerToken: 't' }),
+    ).toEqual(['custom']);
+  });
+
+  it('custom is not configured when the URL or the token is empty', () => {
+    expect(configuredProvidersFor({ customServerUrl: 'https://d.example.com' })).toEqual([]);
+    expect(configuredProvidersFor({ customServerToken: 't' })).toEqual([]);
+    expect(configuredProvidersFor({ customServerUrl: '', customServerToken: 't' })).toEqual([]);
+  });
+
+  it('hasKeyFor reads URL and token when custom is selected', () => {
+    expect(
+      hasKeyFor({
+        provider: 'custom',
+        customServerUrl: 'https://d.example.com',
+        customServerToken: 't',
+      }),
+    ).toBe(true);
+    expect(hasKeyFor({ provider: 'custom', customServerUrl: 'https://d.example.com' })).toBe(false);
+    expect(hasKeyFor({ provider: 'custom', apiKey: 'AIza' })).toBe(false);
   });
 });

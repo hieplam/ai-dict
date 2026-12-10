@@ -10,6 +10,7 @@ const PROVIDER_LABEL: Record<Provider, string> = {
   gemini: 'Gemini',
   openai: 'OpenAI',
   anthropic: 'Anthropic (Claude)',
+  custom: 'Custom server',
 };
 
 interface ProviderInfo {
@@ -51,6 +52,15 @@ const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
     placeholder: 'Paste your key (sk-ant-…)',
     stepSub:
       'From your Anthropic console (requires billing set up). Paste it below to activate the extension.',
+  },
+  // The custom provider is set up in the options page (task S4); onboarding never offers it.
+  custom: {
+    segLabel: 'Custom',
+    free: false,
+    getKeyUrl: '',
+    getKeyLabel: '',
+    placeholder: 'Access token',
+    stepSub: 'Enter the server URL and the access token in Settings.',
   },
 };
 
@@ -241,7 +251,7 @@ export class OnboardingView extends HTMLElement {
   private _provider: Provider = 'gemini';
   // Mirrors settings-form's per-provider stash (settings-form.ts:235) so switching the segmented
   // control back and forth never silently discards a key typed for a provider not currently shown.
-  private _keys: Record<Provider, string> = { gemini: '', openai: '', anthropic: '' };
+  private _keys: Record<Provider, string> = { gemini: '', openai: '', anthropic: '', custom: '' };
 
   connectedCallback(): void {
     if (this.shadowRoot) return;
@@ -422,7 +432,7 @@ export class OnboardingView extends HTMLElement {
     this.q<HTMLSelectElement>('#target').value = v.targetLang;
     // back-compat: a caller that never set provider (pre-C4 shape) defaults to Gemini.
     this._provider = v.provider ?? 'gemini';
-    this._keys = { gemini: '', openai: '', anthropic: '' };
+    this._keys = { gemini: '', openai: '', anthropic: '', custom: '' };
     this._keys[this._provider] = v.apiKey;
     this.syncProviderRow();
     this.refreshProgress();

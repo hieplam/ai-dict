@@ -4,7 +4,7 @@ import { isLookupError } from '../index';
 // Canonical provider order for the fallback tail: when a provider fails, the selector
 // tries remaining configured providers in this order. The primary (user-selected
 // or one-shot picked) provider is always tried first regardless of where it falls here.
-const PROVIDER_ORDER: readonly Provider[] = ['gemini', 'openai', 'anthropic'];
+const PROVIDER_ORDER: readonly Provider[] = ['gemini', 'openai', 'anthropic', 'custom'];
 
 function isKnownProvider(v: unknown): v is Provider {
   return typeof v === 'string' && (PROVIDER_ORDER as readonly string[]).includes(v);

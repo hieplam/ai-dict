@@ -18,7 +18,7 @@ const LookupErrorSchema = z.strictObject({
   vendorMessage: z.string().max(200).optional(),
 });
 
-const ProviderEnum = z.enum(['gemini', 'openai', 'anthropic']);
+const ProviderEnum = z.enum(['gemini', 'openai', 'anthropic', 'custom']);
 
 const RefineKindEnum = z.enum(['simpler', 'examples', 'etymology', 'usage', 'related']);
 

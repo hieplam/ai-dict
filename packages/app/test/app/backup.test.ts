@@ -182,3 +182,20 @@ describe('parseBackupFile — settings field-type validation (B9 fix)', () => {
     expect(result.settings).toEqual({});
   });
 });
+
+describe('custom provider token (S3)', () => {
+  it('a settings object that holds the server token gives a backup with no token and no URL', () => {
+    const tainted = {
+      ...settings,
+      provider: 'custom',
+      customServerToken: 'SECRET-TOKEN-VALUE',
+      customServerUrl: 'https://dict.example.com',
+    } as typeof settings & { customServerToken: string; customServerUrl: string };
+    const { json } = buildBackupExport([], [], tainted, () => 1);
+    expect(json).not.toContain('SECRET-TOKEN-VALUE');
+    expect(json).not.toContain('customServerToken');
+    expect(json).not.toContain('dict.example.com');
+    const parsed = JSON.parse(json) as { data: { settings: { provider: string } } };
+    expect(parsed.data.settings.provider).toBe('custom');
+  });
+});

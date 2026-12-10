@@ -104,6 +104,7 @@ export const PROVIDER_LABELS: Record<Provider, string> = {
   gemini: 'Gemini',
   openai: 'ChatGPT',
   anthropic: 'Claude',
+  custom: 'Custom server',
 };
 
 function providerLabel(p: Provider): string {

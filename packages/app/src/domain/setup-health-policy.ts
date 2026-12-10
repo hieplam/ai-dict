@@ -1,4 +1,4 @@
-import { PROVIDERS, type Provider } from './types';
+import { KEY_PROVIDERS, type Provider } from './types';
 
 /** C9: one row of the "API keys" check — one per known provider, in PROVIDERS order. */
 export interface KeyStatusRow {
@@ -12,7 +12,7 @@ export interface KeyStatusRow {
  * run against the settings form's live, possibly-unsaved key state). Pure: no chrome/DOM.
  */
 export function deriveKeyStatusRows(configured: readonly Provider[]): KeyStatusRow[] {
-  return PROVIDERS.map((provider) => ({ provider, configured: configured.includes(provider) }));
+  return KEY_PROVIDERS.map((provider) => ({ provider, configured: configured.includes(provider) }));
 }
 
 /**

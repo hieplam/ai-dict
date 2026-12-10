@@ -9,6 +9,7 @@ import { parseDefinedAs } from '../domain/defined-as';
 import { parseTranslation } from '../domain/translation-line';
 import { parseRelated } from '../domain/related-line';
 import type { HttpLookupDeps } from './http-lookup-client';
+import { SSE_FRAME_DELIMITER, SSE_LINE_TERMINATOR } from './sse-frames';
 
 // Same DEFAULT_TIMEOUT_MS budget as the non-streaming path (http-lookup-client.ts:12) — covers
 // the WHOLE stream, not per-chunk: no new "stalled chunk" timeout is invented (design spec §4.2).
@@ -35,9 +36,7 @@ const HEADER_MAX_BUFFER_CHARS = 400;
  * Longest alternative first: at a `\r`, `\r\n\r\n` must win over the `\r\r` branch, which would
  * otherwise never match here but would split a CRLF pair down the middle on other inputs.
  */
-const SSE_FRAME_DELIMITER = /\r\n\r\n|\n\n|\r\r/;
 /** Same three terminators, single — splits an event's `data:`/`event:`/`id:` lines apart. */
-const SSE_LINE_TERMINATOR = /\r\n|\n|\r/;
 
 interface GeminiOkBody {
   candidates?: { content?: { parts?: { text?: string }[] } }[];

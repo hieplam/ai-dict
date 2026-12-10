@@ -1221,3 +1221,64 @@ describe('saved.list wire message (B11 regression over the B8-shipped arm)', () 
     expect(parsed.success).toBe(false);
   });
 });
+
+describe('custom provider wire shape (S3)', () => {
+  const base = {
+    word: 'w',
+    context: 'c',
+    url: '',
+    title: '',
+    target: 'vi',
+    outputFormat: 'f',
+    promptEnvelope: '',
+  };
+
+  it('accepts provider custom on a lookup request', () => {
+    const r = WireMessageSchema.safeParse({
+      type: 'lookup',
+      requestId: '1',
+      req: { ...base, provider: 'custom' },
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it('accepts custom in configuredProviders of the public settings', () => {
+    const r = WireReplySchema.safeParse({
+      ok: true,
+      type: 'settings',
+      settings: {
+        targetLang: 'vi',
+        outputFormat: 't',
+        promptEnvelope: '',
+        hasKey: true,
+        theme: 'sepia',
+        configuredProviders: ['custom'],
+        highlightSavedWords: true,
+      },
+    });
+    expect(r.success).toBe(true);
+  });
+
+  it('[S1] rejects customServerToken and customServerUrl inside the public settings', () => {
+    const settings = {
+      targetLang: 'vi',
+      outputFormat: 't',
+      promptEnvelope: '',
+      hasKey: true,
+      theme: 'sepia',
+      configuredProviders: ['custom'],
+      highlightSavedWords: true,
+    };
+    for (const extra of [
+      { customServerToken: 'x' },
+      { customServerUrl: 'https://d.example.com' },
+    ]) {
+      const r = WireReplySchema.safeParse({
+        ok: true,
+        type: 'settings',
+        settings: { ...settings, ...extra },
+      });
+      expect(r.success).toBe(false);
+    }
+  });
+});

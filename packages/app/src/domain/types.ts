@@ -150,23 +150,37 @@ export interface LookupResult {
  * AI provider answering lookups. 'gemini' is the default and the behavior
  * before the setting existed; each provider keeps its own API key.
  */
-export type Provider = 'gemini' | 'openai' | 'anthropic';
+export type Provider = 'gemini' | 'openai' | 'anthropic' | 'custom';
 
 /** Canonical display order — used by the pool and settings UI. */
-export const PROVIDERS: readonly Provider[] = ['gemini', 'openai', 'anthropic'];
+export const PROVIDERS: readonly Provider[] = ['gemini', 'openai', 'anthropic', 'custom'];
+
+/**
+ * The providers that use one API key. The custom provider has a server URL and an access token
+ * instead, so the one-key rows of the options page (the setup check) list only these. Task S4
+ * adds the custom rows.
+ */
+export const KEY_PROVIDERS: readonly Provider[] = PROVIDERS.filter((p) => p !== 'custom');
 
 /**
  * Derive which providers have an API key configured, in canonical order.
  * `opts.envGeminiKey` counts as a configured Gemini key (build-time injection).
  */
 export function configuredProvidersFor(
-  s: { apiKey?: string; openaiApiKey?: string; anthropicApiKey?: string },
+  s: {
+    apiKey?: string;
+    openaiApiKey?: string;
+    anthropicApiKey?: string;
+    customServerUrl?: string;
+    customServerToken?: string;
+  },
   opts?: { envGeminiKey?: boolean },
 ): Provider[] {
   const out: Provider[] = [];
   if (opts?.envGeminiKey || s.apiKey) out.push('gemini');
   if (s.openaiApiKey) out.push('openai');
   if (s.anthropicApiKey) out.push('anthropic');
+  if (s.customServerUrl && s.customServerToken) out.push('custom');
   return out;
 }
 
@@ -271,10 +285,13 @@ export function hasKeyFor(s: {
   apiKey?: string;
   openaiApiKey?: string;
   anthropicApiKey?: string;
+  customServerUrl?: string;
+  customServerToken?: string;
 }): boolean {
   const p = s.provider ?? 'gemini';
   if (p === 'openai') return Boolean(s.openaiApiKey);
   if (p === 'anthropic') return Boolean(s.anthropicApiKey);
+  if (p === 'custom') return Boolean(s.customServerUrl && s.customServerToken);
   return Boolean(s.apiKey);
 }
 
@@ -300,6 +317,10 @@ export interface Settings extends PublicSettings {
   provider: Provider;
   openaiApiKey: string;
   anthropicApiKey: string;
+  /** Custom provider: base URL of the owner's lookup server. Trusted contexts only with the token. */
+  customServerUrl: string;
+  /** Custom provider: the access token. Read only in the service worker and the options page (S1). */
+  customServerToken: string;
 }
 
 /**
