@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.14.0](https://github.com/hieplam/ai-dict/compare/v1.13.0...v1.14.0) (2026-12-11)
+
+
+### Features
+
+* add the custom provider to the core and the service workers ([d0d0b9e](https://github.com/hieplam/ai-dict/commit/d0d0b9e952ed30e11fec63621588e2f10c6601eb))
+* add the custom provider to the core and the service workers ([8e01d02](https://github.com/hieplam/ai-dict/commit/8e01d02ec79aecc08924f5274f82214ce39aa1d9))
+* add the goal manifest and the goal check for the lookup server epic ([6dbdea8](https://github.com/hieplam/ai-dict/commit/6dbdea85bc14ba72b2dc3ccbdb6d9b5501c61b28))
+* add the goal manifest and the goal check for the lookup server epic ([70306c0](https://github.com/hieplam/ai-dict/commit/70306c072b6e518150f9ea368daa274f89dc0884))
+* add the hidden custom server fields to the Developer panel ([ebb0e1f](https://github.com/hieplam/ai-dict/commit/ebb0e1f386bcfa007a98d43ad5df084e02c261b6))
+* add the hidden custom server fields to the Developer panel ([1668d80](https://github.com/hieplam/ai-dict/commit/1668d8002c9af38c99385eadf9023d767274e805))
+* **server:** add the access token guard and the concurrency limit ([badec38](https://github.com/hieplam/ai-dict/commit/badec3849203ec9dbda5e2b761b2bbbfc30a6821))
+* **server:** add the access token guard and the concurrency limit ([442fc48](https://github.com/hieplam/ai-dict/commit/442fc48e7fe95eb9d2c87a0285fcd0e9d351212e))
+* **server:** add the lookup server that streams a lookup through query() ([af56617](https://github.com/hieplam/ai-dict/commit/af56617330bf1067f14ab3d138cd9406f54a06fe))
+* **server:** add the lookup server that streams a lookup through query() ([975f109](https://github.com/hieplam/ai-dict/commit/975f109c12c456649af072d4bba0a1c95d9a77cf))
+* **server:** add the tunnel script and the check through the public hostname ([3d9bd3f](https://github.com/hieplam/ai-dict/commit/3d9bd3fa64f0797bba4f319c32cbb20c22440ad5))
+* **server:** add the tunnel script and the check through the public hostname ([929b935](https://github.com/hieplam/ai-dict/commit/929b9353eab056f370abe8ad896ee05513cf8be6)), closes [#221](https://github.com/hieplam/ai-dict/issues/221)
+
+
+### Bug Fixes
+
+* **e2e:** send both clicks of the c2 double-click test in one page task ([adb7664](https://github.com/hieplam/ai-dict/commit/adb76641ae496cf19806049890dab51184003540))
+* **e2e:** send both clicks of the c2 double-click test in one page task ([bf40e08](https://github.com/hieplam/ai-dict/commit/bf40e08c16c03cc845d1ab95a8150ded9e1cb077))
+* run the pre-commit gates on Windows ([e3ee30e](https://github.com/hieplam/ai-dict/commit/e3ee30eba667594f9ffb2ed09af8921dfb1334f1))
+* run the pre-commit gates on Windows ([ec9d7ab](https://github.com/hieplam/ai-dict/commit/ec9d7ab4065e60d9f0a69931d4ced7a1544b2249))
+* **server:** stop server:start and server:tunnel with Ctrl+C on Windows ([a529cf9](https://github.com/hieplam/ai-dict/commit/a529cf974e80bd5475d7777c8712cb8ae1c5a16c))
+* **server:** stop server:start and server:tunnel with Ctrl+C on Windows ([8bf0908](https://github.com/hieplam/ai-dict/commit/8bf0908f6df8c4e82c783ddf48cdf9b734e76dd0)), closes [#235](https://github.com/hieplam/ai-dict/issues/235)
+* show the custom server error instead of a silent fallback ([4fcec44](https://github.com/hieplam/ai-dict/commit/4fcec44c863187523cc9ed608b5e074cd77a455c))
+* show the custom server error instead of a silent fallback ([1abf105](https://github.com/hieplam/ai-dict/commit/1abf10529b389a9373eb13a40a8d8eda32d9cd16))
+
 ## [1.13.0](https://github.com/hieplam/ai-dict/compare/v1.12.0...v1.13.0) (2026-08-13)
 
 
