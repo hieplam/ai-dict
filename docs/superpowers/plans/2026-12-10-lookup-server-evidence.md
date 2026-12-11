@@ -337,3 +337,20 @@ Decisions:
 - The spec does not reuse `readLiveOutcome`: its verdict strings and its provider badge check are for Gemini. The spec asserts the loading row is gone, no `data-streaming`, no `.err`, the headword, and a non-empty `.lookup-answer`.
 - Defect #235 (Ctrl+C does not stop `server:tunnel` on Windows) is fixed by PR #237.
 - Server log of a live lookup (coordinator, 2026-12-11): a lookup server on port 8798 answered one real lookup for a probe word with a probe sentence, page URL and title (status 200, 8 deltas, done). Its log had 2 lines. No line held the word, the sentence, the URL, the title or the access token. The lookup.done line held: outcome, model, durationMs, deltas, chars, costUsd.
+
+### S7 record (coordinator, 2026-12-11)
+
+PR #236 holds the work of S7 and is merged, with the line "Closes #223" in its body, but GitHub
+did not link it to issue #223 (`closingIssuesReferences` was empty after the merge). The pull
+request of this section closes #223 so that the epic check can find a closing PR. On the head of
+`master` after PR #236 and PR #237, with the lookup server and the tunnel running,
+`bun run goal:check` printed:
+
+```
+PASS 1
+PASS 2
+PASS 3
+PASS 4
+PASS 5
+Goal rows pass: 5 of 5
+```
