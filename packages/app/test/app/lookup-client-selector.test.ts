@@ -36,13 +36,14 @@ function pool(opts: {
   gemini?: LookupClient;
   openai?: LookupClient;
   anthropic?: LookupClient;
+  custom?: LookupClient;
 }) {
   return createLookupClientSelector({
     clients: {
       gemini: opts.gemini ?? stubOk('gemini-model'),
       openai: opts.openai ?? stubOk('openai-model'),
       anthropic: opts.anthropic ?? stubOk('anthropic-model'),
-      custom: stubOk('custom-model'),
+      custom: opts.custom ?? stubOk('custom-model'),
     },
     getProvider: () => opts.primary ?? 'gemini',
     getConfiguredProviders: () => opts.configured ?? ['gemini'],
@@ -50,6 +51,45 @@ function pool(opts: {
 }
 
 describe('createLookupClientSelector', () => {
+  // Owner ruling 2026-12-11: a lookup that goes to the custom server never falls back in silence.
+  it('custom primary fails → throws the custom error and tries NO other provider', async () => {
+    const customErr = Object.assign(new Error('The server rejected the access token.'), {
+      code: 'INVALID_KEY',
+      retryable: false,
+    });
+    const gemini = stubOk('gemini-model');
+    const anthropic = stubOk('anthropic-model');
+    const p = pool({
+      primary: 'custom',
+      configured: ['gemini', 'anthropic', 'custom'],
+      gemini,
+      anthropic,
+      custom: stubFail(customErr),
+    });
+    await expect(p.lookup(req)).rejects.toBe(customErr);
+    expect(gemini.lookup).not.toHaveBeenCalled();
+    expect(anthropic.lookup).not.toHaveBeenCalled();
+  });
+
+  it('custom primary succeeds → the custom result, no fallbackFrom', async () => {
+    const p = pool({ primary: 'custom', configured: ['gemini', 'custom'] });
+    const out = await p.lookup(req);
+    expect(out.model).toBe('custom-model');
+    expect(out.fallbackFrom).toBeUndefined();
+  });
+
+  it('another primary fails → the custom server is never a silent fallback', async () => {
+    const custom = stubOk('custom-model');
+    const p = pool({
+      primary: 'gemini',
+      configured: ['gemini', 'custom'],
+      gemini: stubFail(primaryErr),
+      custom,
+    });
+    await expect(p.lookup(req)).rejects.toBe(primaryErr);
+    expect(custom.lookup).not.toHaveBeenCalled();
+  });
+
   it('primary succeeds → no fallbackFrom; returns result as-is', async () => {
     const gemini = stubOk('gemini-2.5-flash');
     const p = pool({ gemini });

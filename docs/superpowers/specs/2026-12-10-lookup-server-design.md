@@ -158,8 +158,9 @@ cost. It never holds the word, the sentence, the page URL, the answer, a token o
   the code, the options page shows no custom server control and no text that names the feature.
   Paperlight tokens only.
 - Which provider answers: when both fields are saved, the service worker's `getProvider` returns
-  `custom`, so the lookup server answers first and the other configured providers stay as the
-  fallback of the selector. When a field is empty, the stored provider answers as today. The stored
+  `custom`, so the lookup server answers. The custom server is outside the fallback pool (owner
+  ruling 2026-12-11): when it fails, the card shows its error and no other provider is tried, and
+  a failure of another provider never sends the lookup to it. When a field is empty, the stored provider answers as today. The stored
   `provider` value is never `custom`.
 - The extension package holds no server name or address: no default, no placeholder with a real
   host, no build-time value. The server URL exists only in `chrome.storage.local` after the owner
