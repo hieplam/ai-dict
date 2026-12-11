@@ -88,8 +88,17 @@ test.describe('C2 verified activation', () => {
 
     await page.locator('onboarding-view #key').fill('AIza-double');
     const activate = page.locator('onboarding-view #activate');
-    await activate.click({ force: true });
-    await activate.click({ force: true }); // second click races the first; button disables fast
+    // Both clicks go out in one page task, so no re-render of the page can come between them
+    // (two Playwright calls would race the swap from onboarding-view to settings-form).
+    const clicks = await activate.evaluate((button: HTMLElement) => {
+      let issued = 0;
+      for (const _ of [1, 2]) {
+        button.click();
+        issued += 1;
+      }
+      return issued;
+    });
+    expect(clicks).toBe(2);
 
     await page.waitForSelector('settings-form', { timeout: 10_000 });
     expect(calls.count).toBe(1);

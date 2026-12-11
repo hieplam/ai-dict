@@ -249,3 +249,27 @@ Decisions:
 - The manifest `opened` record is 0 of 5: before this task no tool proved any row (the Red above).
 - The tool prints `Goal rows pass: N of M` (plan) and the `loop-goals:` line (epic loop).
 - The manifest holds no hostname and no token. Row 4 uses `--url-from LOOKUP_PUBLIC_URL`.
+
+## F233
+
+Task: #233, fix(e2e): c2 double-click test depends on a race between two clicks. Goal row: the acceptance bar (every goal row's oracle passes on master). Ratchet: none (new behaviour).
+
+Red (before building), `cd packages/extension-chrome && bunx playwright test e2e/c2-verified-activation.spec.ts:80 --repeat-each=30`:
+
+```text
+8 failed
+22 passed (7.4m)
+```
+
+Green, the same command after the fix:
+
+```text
+30 passed (2.9m)
+```
+
+Stub check: with the second click removed (`[1, 2]` changed to `[1]`), the test fails with `Expected: 2  Received: 1`.
+
+Decisions:
+
+- Both clicks run in one `evaluate` task, so the page cannot swap `onboarding-view` for `settings-form` between them. The assertion `calls.count === 1` is unchanged, with no retry and no longer timeout.
+- The first click disables the button at once, so the browser dispatches no event for the second click. The test counts the `click()` calls it issued (2) instead of click events.
