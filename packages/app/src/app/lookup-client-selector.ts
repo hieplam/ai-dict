@@ -30,7 +30,8 @@ export interface LookupClientSelectorDeps {
  * tries the primary provider first (the stored default, or a one-shot `req.provider`
  * pick from the card), then silently falls back to the other configured providers if
  * the primary fails for any recoverable reason. Sets `result.fallbackFrom` when a
- * non-primary provider answers.
+ * non-primary provider answers. The custom server is the exception: it never falls back and is
+ * never a fallback (see the candidate list below).
  *
  * Stops trying early when:
  * - The caller's signal is aborted (user cancel).
@@ -47,10 +48,18 @@ export function createLookupClientSelector(deps: LookupClientSelectorDeps): Look
 
       // Build the ordered candidate list: primary first, then remaining configured
       // providers in PROVIDER_ORDER, excluding the primary to avoid duplication.
-      const candidates: Provider[] = [
-        primary,
-        ...PROVIDER_ORDER.filter((p) => p !== primary && configured.includes(p)),
-      ];
+      // Owner ruling 2026-12-11: the custom server is outside the fallback pool in both
+      // directions. A lookup that goes to it shows its own error and tries no other provider,
+      // and a failure of another provider never sends the lookup to it in silence.
+      const candidates: Provider[] =
+        primary === 'custom'
+          ? [primary]
+          : [
+              primary,
+              ...PROVIDER_ORDER.filter(
+                (p) => p !== primary && p !== 'custom' && configured.includes(p),
+              ),
+            ];
 
       let firstError: unknown;
       for (let i = 0; i < candidates.length; i++) {

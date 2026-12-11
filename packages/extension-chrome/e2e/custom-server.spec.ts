@@ -122,7 +122,8 @@ test.describe('custom server (hidden)', () => {
     context,
     extensionId,
   }) => {
-    await mockGemini(context, { abort: true }); // the Gemini fallback fails fast and offline
+    // A working Gemini mock: if the selector fell back in silence, the card would show its answer.
+    const gemini = await mockGemini(context);
     const page = await openOptions(context, extensionId);
     await unlockDeveloperPanel(page);
     await saveServer(page, server.url, 'a-wrong-access-token-0123456789abcdefghij');
@@ -133,6 +134,7 @@ test.describe('custom server (hidden)', () => {
     await expect(card).toContainText('The server rejected the access token.', { timeout: 15_000 });
     await expect(card.locator('.setup-cta')).toHaveText('Fix key in Settings');
     expect(server.lookupCalls()).toBe(before); // a wrong token never reaches the lookup
+    expect(gemini.count).toBe(0); // no silent fallback to another provider
     await page.close();
   });
 
