@@ -1,0 +1,84 @@
+{
+  "opened": {
+    "at": "2026-12-11T00:00:00.000Z",
+    "passed": 0,
+    "total": 5
+  },
+  "goals": [
+    {
+      "id": 1,
+      "outcome": "POST /lookup on the owner's machine streams a definition from Claude Sonnet: at least 2 delta events, then one done event.",
+      "timeoutMs": 300000,
+      "checks": [
+        {
+          "command": "bun run server:check",
+          "expect": [
+            "^(@ai-dict/server check: )?LOOKUP PASS healthz$",
+            "^(@ai-dict/server check: )?LOOKUP PASS unauthorized 401$",
+            "^(@ai-dict/server check: )?LOOKUP PASS stream deltas=([2-9]|[1-9][0-9]+) chars=[1-9][0-9]*$",
+            "^(@ai-dict/server check: )?LOOKUP PASS done model=\\S+$"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "outcome": "A request with no access token, or a wrong one, gets HTTP 401 and query() does not run (0 calls).",
+      "timeoutMs": 300000,
+      "checks": [
+        {
+          "command": "cd packages/server && bunx vitest run test/auth.test.ts",
+          "expect": [
+            "^\\s*Tests\\s+\\d+ passed \\(\\d+\\)$",
+            "^\\s*Test Files\\s+1 passed \\(1\\)$"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "outcome": "The options page shows no custom server control until the Konami code. Then the Developer panel shows Server URL and Access token. After the owner saves both, select then Define shows the card with the server's answer.",
+      "timeoutMs": 1200000,
+      "checks": [
+        {
+          "command": "bun run build:chrome:e2e && cd packages/extension-chrome && bunx playwright test e2e/custom-server.spec.ts",
+          "expect": ["^\\s*4 passed"]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "outcome": "The same lookup works through the public hostname of the Cloudflare tunnel: same lines as row 1.",
+      "timeoutMs": 300000,
+      "checks": [
+        {
+          "command": "bun run server:check --url-from LOOKUP_PUBLIC_URL",
+          "expect": [
+            "^(@ai-dict/server check: )?LOOKUP PASS healthz$",
+            "^(@ai-dict/server check: )?LOOKUP PASS unauthorized 401$",
+            "^(@ai-dict/server check: )?LOOKUP PASS stream deltas=([2-9]|[1-9][0-9]+) chars=[1-9][0-9]*$",
+            "^(@ai-dict/server check: )?LOOKUP PASS done model=\\S+$"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "outcome": "The access token and the server URL stay in the service worker and the options page: the content script, a backup file, an error report and the logs never hold them, while the provider shows as configured.",
+      "timeoutMs": 1200000,
+      "checks": [
+        {
+          "command": "bunx vitest run packages/app/test/wire-schema.test.ts packages/app/test/app/backup.test.ts packages/app/test/error-report.test.ts packages/extension-chrome/src/adapters/chrome-storage-store.test.ts",
+          "expect": [
+            "^\\s*Tests\\s+\\d+ passed \\(\\d+\\)$",
+            "^\\s*Test Files\\s+4 passed \\(4\\)$"
+          ]
+        },
+        {
+          "command": "bun run build:chrome:e2e && cd packages/extension-chrome && bunx playwright test e2e/custom-server.spec.ts",
+          "expect": ["^\\s*4 passed"]
+        }
+      ]
+    }
+  ]
+}
