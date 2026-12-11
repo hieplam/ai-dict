@@ -300,3 +300,40 @@ Decisions:
 
 - `bun --cwd packages/server <file>` loads `packages/server/.env` (probe: PROBE yes packages/server), so the settings still load as before.
 - `server:check` keeps `--filter`: it ends by itself and holds no server.
+
+## S7
+
+Task: #223, agent acceptance through the real route. Goal row: the acceptance bar (extension to tunnel to lookup server to Claude, zero open defects). Ratchet: none (new behaviour).
+
+Red (before building), `cd packages/extension-chrome && bunx playwright test custom-server.live`:
+
+```text
+Error: No tests found.
+```
+
+Green, the same command with LOOKUP_PUBLIC_URL and LOOKUP_ACCESS_TOKEN set in the environment (the coordinator's `bun run server:tunnel` was up):
+
+```text
+  ✓  1 e2e\custom-server.live.spec.ts:40:3 › custom server through the tunnel (live Claude) › select -> Define -> card shows a definition from the real route (10.2s)
+
+  1 passed (12.7s)
+```
+
+Other Green commands: `bun run goal:check` printed `Goal rows pass: 5 of 5`. `bun run lint` printed `all 7 hard-rule scanner(s) passed` (live-e2e purity included). `epic.mjs check <n> --dry-run` printed PASS for #212, #217, #218, #219, #220, #221 and #222.
+
+Stub check: a wrong route fails the spec. With the URL set to a closed local port the spec failed (`.err` or `.loadrow` expected 0, received 1). With a wrong access token the spec failed the same way. The tunnel was not stopped, because the coordinator owns it. Without the two variables the spec prints `1 skipped` and a warning annotation (CI). The spec has no mock and no route interception on the lookup route.
+
+Server log: the coordinator named no log file of the run. The rule "no line holds the looked-up word" is confirmed from the unit tests of the log (`packages/server/test/app.test.ts`, the two cases that call the real app with a counting fake of `query()` and compare each log line), not from the log of this run.
+
+Stop path of `bun run server:tunnel` on Windows (PORT=8799, a compiled stand-in of cloudflared, dummy tokens, a launcher in its own console):
+
+- Ctrl+C with `bun run --filter @ai-dict/server tunnel`: nothing stops. The server and the stand-in stay, and 8799 stays open. Run twice. Filed as #235.
+- Ctrl+C with `bun run --cwd packages/server tunnel` and with `bun scripts/tunnel.ts`: `TUNNEL DOWN`, 8799 closed, no server or cloudflared left.
+- Ending the top process (taskkill /F of its pid): no child left and 8799 closed, in the `--filter` and the direct case.
+
+Decisions:
+
+- The spec reads the two values from the environment and closes the options page before the lookup, so a failure screenshot of the options page cannot show them.
+- The spec does not reuse `readLiveOutcome`: its verdict strings and its provider badge check are for Gemini. The spec asserts the loading row is gone, no `data-streaming`, no `.err`, the headword, and a non-empty `.lookup-answer`.
+- Defect #235 (Ctrl+C does not stop `server:tunnel` on Windows) is fixed by PR #237.
+- Server log of a live lookup (coordinator, 2026-12-11): a lookup server on port 8798 answered one real lookup for a probe word with a probe sentence, page URL and title (status 200, 8 deltas, done). Its log had 2 lines. No line held the word, the sentence, the URL, the title or the access token. The lookup.done line held: outcome, model, durationMs, deltas, chars, costUsd.
