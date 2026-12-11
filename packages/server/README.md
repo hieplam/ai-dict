@@ -25,7 +25,7 @@ Do these steps one time.
 bun run server:tunnel
 ```
 
-The script starts the lookup server and cloudflared. It prints `TUNNEL UP` when both are ready. It prints `TUNNEL FAIL <reason>` and exits with code 1 when one of them fails. Stop it with Ctrl+C: it stops both processes.
+The script starts the lookup server and cloudflared. It prints `TUNNEL UP` when both are ready. It prints `TUNNEL FAIL <reason>` and exits with code 1 when one of them fails. Stop it with Ctrl+C: it stops both processes. The root scripts `server:start` and `server:tunnel` use `bun --cwd packages/server`, not `bun run --filter`, because `--filter` runs the script in a pseudo console on Windows and Ctrl+C never reaches it.
 
 The script gives the tunnel token to cloudflared only as the variable `TUNNEL_TOKEN`. The argument list of cloudflared holds no token, and the lookup server never gets the token.
 

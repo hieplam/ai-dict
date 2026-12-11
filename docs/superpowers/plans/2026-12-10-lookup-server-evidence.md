@@ -273,3 +273,30 @@ Decisions:
 
 - Both clicks run in one `evaluate` task, so the page cannot swap `onboarding-view` for `settings-form` between them. The assertion `calls.count === 1` is unchanged, with no retry and no longer timeout.
 - The first click disables the button at once, so the browser dispatches no event for the second click. The test counts the `click()` calls it issued (2) instead of click events.
+
+## F235
+
+Task: #235, fix(server): Ctrl+C does not stop server:tunnel on Windows. Goal row: row 4 and the acceptance bar. Ratchet: none (new behaviour).
+
+Red (before building): a launcher in its own console starts `bun run <script>` with PORT=8799 and a compiled stand-in of cloudflared, waits for the ready line, sends Ctrl+C (GenerateConsoleCtrlEvent), waits 6 s, then lists the processes of the tree that are alive and what listens on 8799.
+
+```text
+server:tunnel (bun run --filter @ai-dict/server tunnel): leftOver 9 of 9 (server bun, cf.exe, wrappers), listening 1, no TUNNEL DOWN
+server:start  (bun run --filter @ai-dict/server start):  leftOver 7 of 7 (server bun, wrappers),   listening 1
+```
+
+Green, the same launcher after the fix (`bun --cwd packages/server scripts/tunnel.ts` and `bun --cwd packages/server src/main.ts`):
+
+```text
+server:tunnel: output "TUNNEL UP / TUNNEL DOWN", server and cf.exe gone, leftOver 2 (the bun run wrapper bun + cmd), listening 0
+server:start:  server gone, leftOver 2 (the bun run wrapper bun + cmd), listening 0
+```
+
+Control: a trivial script with its own SIGINT handler, run as `bun run zz`, also leaves the same 2 wrapper processes. So the 2 wrappers come from `bun run` in this test console, not from the repository. A first variant, `bun run --cwd packages/server tunnel`, left 4 wrappers; it was not chosen.
+
+Stub check: with the root scripts as they were (the empty change), the launcher prints the Red output above, and `root-scripts.test.ts` fails on `--filter`.
+
+Decisions:
+
+- `bun --cwd packages/server <file>` loads `packages/server/.env` (probe: PROBE yes packages/server), so the settings still load as before.
+- `server:check` keeps `--filter`: it ends by itself and holds no server.
